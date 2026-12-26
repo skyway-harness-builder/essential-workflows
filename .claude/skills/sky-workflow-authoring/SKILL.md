@@ -83,7 +83,7 @@ bash = "echo 'hello'"
 | `description` | string | **Required.** |
 | `output_style` | string | `"terse"` appends a response-compression directive to every Claude prompt. Invalid value → SKY-WF-033. |
 | `max_budget_usd` | number | Aggregate USD cap across all nodes in one run. |
-| `claude.isolation` | string | `"strict"` (default) or `"loose"`. `loose` runs `--bare` (suppresses hooks); required by `permissions = "interactive"`. Invalid → SKY-WF-051. |
+| `claude.isolation` | string | `"strict"` or `"loose"`; unset, the runtime default applies (strict in the daemon, loose under `skyway run`). `strict` runs `--bare` (suppresses hooks); `loose` loads project settings and is required by `permissions = "interactive"`. Invalid → SKY-WF-051. |
 | `secrets` | []string | Env-var names reachable via `${env:NAME}` in `mcp_servers` and `http` nodes. |
 | `mcp_servers` | object | Per-workflow MCP servers, merged with the managed mcp.json per run. Invalid shape → SKY-WF-049; name collision → SKY-WF-050. |
 | `hooks.pre_tool_use` | object | `{ inject = "...", deny = ["Tool", "*"] }` — workflow-level tool gating. |
@@ -319,8 +319,9 @@ Write the workflow file entirely in **English** — `name`, every config key, al
 | 102 | `※<id>※` doc block names a nonexistent node id (warning, non-blocking) |
 | 103 | `ui` resolves to no markdown files (warning), at workflow level in `⊕meta⊕` or on a node: create the missing file(s) or remove the key |
 | 104–107 | foreach: `items` missing/empty/not strings (or literal array over 100) / body not exactly one of prompt·command·bash·bash_file·script (or combined with `loop` or another incompatible modifier) / `max_concurrency` out of 0–32 / `chain_from` set on or targeting a foreach node |
-| 108–110 | params: `{{var}}` neither declared in `params` nor trigger/system data (warning) / `invoke.vars` misses a required target param or names an undeclared one / `invoke.vars` literal does not match the param's type or enum |
-| 111–113 | bash, all warnings: `curl` without `--fail`/`-f` / `curl` without `--max-time`/`-m` / `retry` on a sink-like node (send, post, create, …) |
+| 108–110 | params: `{{var}}` neither declared in `params` nor trigger/system data (warning) / `invoke.vars` misses a required target param or names an undeclared one / `invoke.vars` value does not match the param's type or enum (a `{{var}}` or `$SKY_OUTPUT_*` reference fails for number, boolean and enum). 067, 109 and 110 are reported by `skyway lint --scope all`, not when linting one file |
+| 111–112 | bash, warnings: `curl` without `--fail`/`-f` / `curl` without `--max-time`/`-m` |
+| 113 | `retry` on a sink-like node of any kind (send, post, create, …) (warning) |
 | 114 | bash body is essentially one `curl` call (info): use an `http` node |
 | 115 | `thinking.mode` is `"enabled"` or `"disabled"` (warning): use `"adaptive"` and set depth with `effort` |
 | 116 | invalid `params` declaration: bad name, missing or unknown `type`, bad `enum`, or `default` not matching the type |
@@ -345,7 +346,7 @@ Write the workflow file entirely in **English** — `name`, every config key, al
 
 ## Self-Check Before Finishing
 
-1. Exactly one trigger (or none); `name` matches the filename.
+1. Exactly one trigger (or none = manual); `name` matches the filename.
 2. Every `∆id∆` has a matching `§id§`; exactly one execution kind per node.
 3. Every `chain_from` is in `depends_on` and targets a prompt/command node; every `when` RHS is quoted.
 4. No `{{var}}` in bash/script/loop bodies; all `$SKY_*` shell-quoted; every `${env:NAME}` declared in `secrets`.

@@ -37,7 +37,8 @@ section() {
       sub(/^ +/, "", mark)
       rest = substr($0, RSTART + RLENGTH)
       if (fence == "") {
-        fence = mark
+        # An inline span such as ```x``` at line start opens nothing.
+        if (mark !~ /^`/ || index(rest, "`") == 0) fence = mark
       } else if (substr(mark, 1, 1) == substr(fence, 1, 1) &&
                  length(mark) >= length(fence) && rest ~ /^[ \t]*$/) {
         fence = ""

@@ -16,7 +16,7 @@ pre-commit:
       glob: "manifest.yaml"
       run: bash scripts/validate-manifest.sh
     - name: generated skills
-      glob: ".claude/skills/**"
+      glob: [".claude/skills/**", "scripts/gen-skills.sh"]
       run: bash scripts/gen-skills.sh --check
     - name: yaml lint yml
       glob: "**.yml"

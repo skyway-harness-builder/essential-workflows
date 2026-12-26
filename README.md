@@ -2,7 +2,7 @@
 
 The curated first-party workflow library for [skyway](https://github.com/skyway-harness-builder) — essentials only.
 
-The skyway binary does not ship these files. The daemon downloads the library when it starts and nothing is cached yet, and `skyway library update` fetches the latest published release of this repo (source name `skyway-essential-workflows`). Library commands need a GitHub token: set `GITHUB_TOKEN` or run `gh auth login`.
+The skyway binary does not ship these files. The daemon downloads the library when it starts and nothing is cached yet, and `skyway library update` fetches the latest published release of this repo (source name `skyway-essential-workflows`). `skyway library list`, `show`, `install` and `update` need a GitHub token: set `GITHUB_TOKEN` or run `gh auth login`.
 
 ```sh
 skyway library update
