@@ -113,5 +113,6 @@ Notes:
     this workflow never overwrites. Remove/rename the target file and re-run
     to replace it.
   - Staging uses a mktemp file under /tmp; verify removes it with a plain `rm`
-    (no `rm -f`), so no permission gate is needed.
+    (no `rm -f`), so no permission gate is needed. verify runs only after a successful
+    finalize: a failed or rejected run leaves the staging list in /tmp.
 ※※

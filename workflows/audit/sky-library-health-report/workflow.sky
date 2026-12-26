@@ -20,7 +20,7 @@ ui = "ui/inventory"
 §§
 
 ※checks※
-Per-file lint pass/fail, uncapped-LLM detection, last-run recency; emit TSV. Depends_on: inventory, trigger_rule: all_success.
+Per-file lint pass/fail, uncapped-LLM detection, last-run recency; emit TSV; move an earlier HEALTH.md to HEALTH.md.prev. Depends_on: inventory, trigger_rule: all_success.
 ※※
 
 §checks§
@@ -114,7 +114,8 @@ VARS
 
 NOTES
 -----
-  - No `rm -f`/`rm -r`: nothing is deleted; render overwrites HEALTH.md in place.
+  - No `rm -f`/`rm -r`: nothing is deleted; checks moves an earlier HEALTH.md to
+    HEALTH.md.prev, so verify only accepts a report from this run.
   - last_run is best-effort (greps `skyway logs` for the workflow basename); a
     "never" can be a false negative if logs were pruned — treat amber as a nudge.
   - max_budget_usd caps the single haiku render node.

@@ -7,7 +7,7 @@ ui = "ui/workflow"
 ⊕⊕
 
 ※find※
-Resolve source/dest paths from $SKY_MODE (archive|restore); fail if source missing or dest exists.
+Resolve source/dest paths from $SKY_MODE (archive|restore); fail if the name is not a plain file name, source is missing or dest exists.
 ※※
 
 §find§

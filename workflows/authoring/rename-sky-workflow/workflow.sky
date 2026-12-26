@@ -1,7 +1,7 @@
 ※※
 # rename-sky-workflow
 
-Manually-run workflow that renames a `.sky` file atomically: it `git mv`s the file,
+Manually-run workflow that renames a `.sky` file: it `git mv`s the file,
 fixes its `⊕meta⊕ name =` field, and rewrites `skyway run <old>` references across the
 library — behind a manual gate — then lints the result and verifies the old name is
 gone. Pure bash, no LLM tokens.
@@ -67,7 +67,7 @@ ui = "ui/workflow"
 ⊕⊕
 
 ※find※
-Step 1 — find. Resolves the source file, refuses an unsafe name or an existing target,
+Step 1 — find. Resolves the source file, refuses an unsafe name, an existing target or a file apply could not rewrite,
 and prints every `skyway run <old>` reference that the apply step will rewrite.
 ※※
 
@@ -90,7 +90,7 @@ ui = "ui/confirm"
 §§
 
 ※apply※
-Step 3 — apply. depends_on=[confirm]. Re-checks names and target, git mv file, fix name= field, replace `skyway run <old>` -> `skyway run <new>` (whole name) across dir; uses sed.
+Step 3 — apply. depends_on=[confirm]. Re-checks everything find refused, git mv file, fix name= field, replace `skyway run <old>` -> `skyway run <new>` (whole name) across dir; uses sed.
 ※※
 
 §apply§
@@ -101,7 +101,7 @@ ui = "ui/apply"
 §§
 
 ※verify※
-Step 4 — verify. depends_on=[apply]. Lint renamed file, fail if its meta name differs from the filename; warn on leftover `skyway run <old>` refs.
+Step 4 — verify. depends_on=[apply]. Fail if the old file is still there, lint the renamed file, fail if its meta name differs from the filename; warn on other references to the old name.
 ※※
 
 §verify§
