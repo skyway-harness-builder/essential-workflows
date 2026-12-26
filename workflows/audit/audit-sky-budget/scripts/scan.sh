@@ -1,21 +1,21 @@
 #!/bin/bash
 set -euo pipefail
-DIR="$SKY_DIR"
-if [ -z "$DIR" ]; then echo 'ERROR: --var dir is required' >&2; exit 2; fi
-if [ ! -d "$DIR" ]; then echo "ERROR: not a directory: $DIR" >&2; exit 2; fi
-FAIL_COUNT=0
-TOTAL=0
+# The report prompt receives this output; "@ " stops Claude Code reading @<path> as a file to attach.
+exec > >(LC_ALL=C sed 's/@/@ /g') 2>&1
+DIR="${SKY_DIR:-.sky/workflows}"
+if [ ! -d "$DIR" ]; then echo "no such dir: $DIR" >&2; exit 1; fi
+found=0
 for f in "$DIR"/*.sky; do
   [ -e "$f" ] || continue
-  TOTAL=$((TOTAL + 1))
-  if ! OUT=$(skyway lint "$f" 2>&1); then
-    FAIL_COUNT=$((FAIL_COUNT + 1))
-    echo "FAIL: $f"
-    printf '%s\n' "$OUT" | grep -E 'SKY-WF-[0-9]+' || printf '%s\n' "$OUT"
-  fi
+  found=$((found + 1))
+  name=$(basename "$f" .sky)
+  prompt_blocks=$(grep -cE '^∆[A-Za-z0-9_-]+∆$' "$f" || true)
+  model_nodes=$(grep -cE '^[[:space:]]*model[[:space:]]*=' "$f" || true)
+  claude_nodes=$prompt_blocks
+  if [ "$model_nodes" -gt "$claude_nodes" ]; then claude_nodes=$model_nodes; fi
+  if grep -qE '^[[:space:]]*max_budget_usd[[:space:]]*=' "$f"; then has_cap=yes; else has_cap=no; fi
+  models=$(grep -hoE 'model[[:space:]]*=[[:space:]]*"(haiku|sonnet|opus)"' "$f" | sed -E 's/.*"(haiku|sonnet|opus)"/\1/' | sort -u | paste -sd, - || true)
+  [ -n "$models" ] || models=none
+  printf '%s\t%s\t%s\t%s\n' "$name" "$claude_nodes" "$has_cap" "$models"
 done
-if [ "$TOTAL" -eq 0 ]; then echo "ERROR: no .sky files found in $DIR" >&2; exit 2; fi
-echo "---"
-echo "scanned=$TOTAL failing=$FAIL_COUNT"
-if [ "$FAIL_COUNT" -gt 0 ]; then exit 1; fi
-exit 0
+if [ "$found" -eq 0 ]; then echo "no .sky files in: $DIR" >&2; exit 1; fi

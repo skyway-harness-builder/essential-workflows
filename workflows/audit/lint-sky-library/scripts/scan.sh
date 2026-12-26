@@ -1,5 +1,7 @@
 #!/bin/bash
 set -euo pipefail
+# The fix prompt receives this output; "@ " stops Claude Code reading @<path> as a file to attach.
+exec > >(LC_ALL=C sed 's/@/@ /g') 2>&1
 DIR="$SKY_DIR"
 if [ -z "$DIR" ]; then echo 'ERROR: --var dir is required' >&2; exit 2; fi
 if [ ! -d "$DIR" ]; then echo "ERROR: not a directory: $DIR" >&2; exit 2; fi

@@ -106,7 +106,7 @@ short_description: One-line — what the workflow does.
 long_description: The problem it solves and why it came to be.
 changelog:
   - version: "1.0.0"
-    date: "{{today}}"
+    date: "YYYY-MM-DD"  # today, from `date +%F`; omit this line if you cannot run it
     note: "Initial release."
 ---
 Brief markdown body giving a human-readable overview of the workflow.

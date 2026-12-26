@@ -1,5 +1,7 @@
 #!/bin/bash
 set -euo pipefail
+# The draft prompt receives this output; "@ " stops Claude Code reading @<path> as a file to attach.
+exec > >(LC_ALL=C sed 's/@/@ /g') 2>&1
 REPO="${SKY_REPO_FULL_NAME:-}"
 if [ -z "$REPO" ]; then
   REPO="$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)"
