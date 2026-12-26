@@ -26,4 +26,6 @@ sed -n '/^⊕meta⊕/,/^⊕⊕/p' "$OLD" | grep "^name = \"$SKY_NAME\"" >/dev/nu
 
 echo "[rename] $SKY_NAME -> $SKY_NEW_NAME"
 echo "[rename] 'skyway run $SKY_NAME' references in $SKY_DIR:"
-grep -HnE "$ref" "$SKY_DIR"/*.sky || echo "  (none)"
+# grep also exits non-zero for a dangling link or a folder named *.sky, so go by what it printed.
+hits=$(grep -HnE "$ref" "$SKY_DIR"/*.sky 2>/dev/null || true)
+if [ -n "$hits" ]; then printf '%s\n' "$hits"; else echo "  (none)"; fi

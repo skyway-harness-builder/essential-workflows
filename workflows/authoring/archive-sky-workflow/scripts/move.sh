@@ -13,6 +13,8 @@ else
   SOURCE="$DIR/$NAME.sky"
   DEST="$DIR/_archive/$NAME.sky"
 fi
+# Checked again here, before the first write: a file can appear while the gate is open.
+if [ -e "$DEST" ] || [ -L "$DEST" ]; then echo "ERROR: destination already exists: $DEST" >&2; exit 1; fi
 if [ "$MODE" = "archive" ]; then
   mkdir -p "$DIR/_archive"
   grep -v '^trigger\.' "$SOURCE" > "$SOURCE.tmp"
