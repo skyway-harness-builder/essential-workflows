@@ -82,6 +82,7 @@ Step 2 — confirm. depends_on=[find]. Manual gate: human approves rename + rewr
 
 §confirm§
 depends_on = ["find"]
+trigger_rule = "all_success"
 wait.prompt = "Rename {{name}} -> {{new-name}} in {{dir}} and rewrite `skyway run {{name}}` references? Approve to apply."
 wait.channel = "manual"
 wait.timeout = "1h"
@@ -94,6 +95,7 @@ Step 3 — apply. depends_on=[confirm]. Re-checks names and target, git mv file,
 
 §apply§
 depends_on = ["confirm"]
+trigger_rule = "all_success"
 bash_file = "./scripts/apply.sh"
 ui = "ui/apply"
 §§
@@ -104,6 +106,7 @@ Step 4 — verify. depends_on=[apply]. Lint renamed file, fail if its meta name 
 
 §verify§
 depends_on = ["apply"]
+trigger_rule = "all_success"
 bash_file = "./scripts/verify.sh"
 ui = "ui/verify"
 §§

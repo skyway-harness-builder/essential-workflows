@@ -16,21 +16,23 @@ ui = "ui/enumerate"
 §§
 
 ※validate※
-validate — lint each candidate; stage PASS to /tmp, log FAIL+codes, mark SKIP. depends_on=["enumerate"], trigger_rule=all_done.
+validate: lint each candidate; stage PASS to /tmp, log FAIL+codes, mark SKIP. depends_on=["enumerate"], trigger_rule=all_success.
 ※※
 
 §validate§
 depends_on = ["enumerate"]
+trigger_rule = "all_success"
 bash_file = "./scripts/validate.sh"
 ui = "ui/validate"
 §§
 
 ※gate※
-gate — manual approval gate; shows PASS/FAIL/SKIP sets before mutation. depends_on=["validate"], trigger_rule=all_done. Waits on manual channel (1h timeout).
+gate: manual approval gate; shows PASS/FAIL/SKIP sets before mutation. depends_on=["validate"], trigger_rule=all_success. Waits on manual channel (1h timeout).
 ※※
 
 §gate§
 depends_on = ["validate"]
+trigger_rule = "all_success"
 wait.channel = "manual"
 wait.prompt = "Review the PASS (will import), FAIL (lint errors, rejected), and SKIP (already exists) sets above. Approve to copy the PASS files into the target dir."
 wait.timeout = "1h"
@@ -38,21 +40,23 @@ ui = "ui/gate"
 §§
 
 ※finalize※
-finalize — copy each staged PASS into TARGET (never overwrite); print kept/skipped manifest. depends_on=["gate"], trigger_rule=all_done.
+finalize: copy each staged PASS into TARGET (never overwrite); print kept/skipped manifest. depends_on=["gate"], trigger_rule=all_success.
 ※※
 
 §finalize§
 depends_on = ["gate"]
+trigger_rule = "all_success"
 bash_file = "./scripts/finalize.sh"
 ui = "ui/finalize"
 §§
 
 ※verify※
-verify — re-lint every imported file; rm /tmp staging list; exit nonzero if any file broken. depends_on=["finalize"], trigger_rule=all_done.
+verify: re-lint every imported file; rm /tmp staging list; exit nonzero if any file broken. depends_on=["finalize"], trigger_rule=all_success.
 ※※
 
 §verify§
 depends_on = ["finalize"]
+trigger_rule = "all_success"
 bash_file = "./scripts/verify.sh"
 ui = "ui/verify"
 §§

@@ -63,6 +63,7 @@ depends_on: find. wait.channel=manual, timeout=1h, prompt=delete {{dir}}/{{name}
 
 §confirm§
 depends_on = ["find"]
+trigger_rule = "all_success"
 wait.prompt = "Delete {{dir}}/{{name}}.sky? Approve to remove it, reject to keep."
 wait.channel = "manual"
 wait.timeout = "1h"
@@ -76,6 +77,7 @@ depends_on: confirm. Executes rm {{dir}}/{{name}}.sky.
 
 §remove§
 depends_on = ["confirm"]
+trigger_rule = "all_success"
 bash_file = "./scripts/remove.sh"
 ui = "ui/remove"
 §§

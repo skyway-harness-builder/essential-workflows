@@ -2,6 +2,9 @@
 set -euo pipefail
 DIR="$SKY_DIR"
 NAME="$SKY_NAME"
+case "$NAME" in
+  '' | .. | */*) echo "ERROR: invalid name '$NAME': give a file name inside $DIR, without / and not '..'" >&2; exit 1 ;;
+esac
 MODE="${SKY_MODE:-archive}"
 if [ "$MODE" = "restore" ]; then
   SOURCE="$DIR/_archive/$NAME.sky"

@@ -100,6 +100,7 @@ Manual approval before any edit; shows scan preview; rejects stop workflow with 
 ※※
 §gate§
 depends_on = ["scan"]
+trigger_rule = "all_success"
 wait.prompt = "Rewrite all three forms of '{{old}}' -> '{{new}}' across the affected .sky files in {{dir}}? Review the scan preview first — short/common tokens can false-match. Approve to apply."
 wait.channel = "manual"
 wait.timeout = "1h"
@@ -120,6 +121,7 @@ Portable temp-file sed rewrites all three token forms per affected file; only to
 ※※
 §apply§
 depends_on = ["gate"]
+trigger_rule = "all_success"
 bash_file = "./scripts/apply.sh"
 ui = "ui/apply"
 §§
@@ -136,6 +138,7 @@ Re-lints every .sky in dir; exits nonzero if any fails (surfacing a bad codemod)
 ※※
 §verify§
 depends_on = ["apply"]
+trigger_rule = "all_success"
 bash_file = "./scripts/verify.sh"
 ui = "ui/verify"
 §§
