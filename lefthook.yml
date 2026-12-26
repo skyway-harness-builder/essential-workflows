@@ -3,6 +3,8 @@
 #   skyway          https://github.com/skylence-be/skyway (install to PATH)
 #   yamllint        brew install yamllint
 #   markdownlint-cli2  npm install -g markdownlint-cli2
+rc: ./.lefthook-rc
+
 pre-commit:
   jobs:
     - name: sky lint
@@ -13,6 +15,9 @@ pre-commit:
     - name: manifest validate
       glob: "manifest.yaml"
       run: bash scripts/validate-manifest.sh
+    - name: generated skills
+      glob: [".claude/skills/**", "scripts/gen-skills.sh"]
+      run: bash scripts/gen-skills.sh --check
     - name: yaml lint yml
       glob: "**.yml"
       run: yamllint -d relaxed {staged_files}

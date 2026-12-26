@@ -2,14 +2,13 @@
 
 The curated first-party workflow library for [skyway](https://github.com/skyway-harness-builder) — essentials only.
 
-**You already have these.** Every skyway binary ships with this library embedded (the `skyway-bundled-workflows` source), so all of it is browsable and installable offline, out of the box:
+The skyway binary does not ship these files. The daemon downloads the library when it starts and nothing is cached yet, and `skyway library update` fetches the latest published release of this repo (source name `skyway-essential-workflows`). `skyway library list`, `show`, `install` and `update` need a GitHub token: set `GITHUB_TOKEN` or run `gh auth login`.
 
 ```sh
+skyway library update
 skyway library list
 skyway library install scaffold-sky-workflow
 ```
-
-This repo is also the live remote source (`skyway-essential-workflows`): the embedded copy is a snapshot taken at build time, and `skyway library update` pulls anything published here since your binary was built.
 
 ## Layout
 
@@ -54,12 +53,14 @@ essential-workflows/
       post-slack/workflow.sky
       draft-release-notes/{workflow.sky, scripts/}
   .claude/
-    skills/                        ← 3 skills
+    skills/                        ← 4 skills
       sky-workflow-authoring/SKILL.md
-      sky-workflow-lint/SKILL.md
+      sky-workflow-lint/SKILL.md      (generated)
+      sky-diagramming/SKILL.md        (generated)
       sky-run-triage/SKILL.md
   scripts/
     validate-manifest.sh           ← manifest lint (also runs in CI)
+    gen-skills.sh                  ← writes the generated skills (CI runs --check)
 ```
 
 Each workflow is a self-contained directory: `workflow.sky` plus a `scripts/` subfolder holding any bash files it references. The binary resolves `bash_file = "./scripts/x.sh"` relative to the workflow file's directory at runtime.
@@ -145,6 +146,7 @@ skyway library install sky-workflow-authoring
 |------|-------------|
 | `sky-workflow-authoring` | Self-contained reference for authoring a valid `.sky` workflow: four-delimiter format, trigger routing, node types, variable references, MUST/MUST NOT rules, and lint error-code fixes. |
 | `sky-workflow-lint` | Lint-code table and self-check for fixing SKY-WF-* errors when reading `skyway lint` output. |
+| `sky-diagramming` | Delimiter blocks, comment and annotation rules, DAG shape and diagram choice. `diagram-sky-workflow` uses it. |
 | `sky-run-triage` | Diagnosing a failed skyway run: env-channel data flow, when-condition quoting, chain_from semantics, failure classes in check order, propose-don't-apply. |
 
 ## Adding a custom source
@@ -170,7 +172,9 @@ To add a new workflow:
 2. Add an entry to `manifest.yaml` with matching `store:`, `plugin:`, and a `scripts:` list.
 3. Bump `version` and `updated_at` in `manifest.yaml`.
 
-Merged workflows reach users two ways: immediately via `skyway library update` (this repo is the live source), and embedded in the next binary release (`make sync-meta` snapshots the library into the binary at build time).
+`sky-workflow-lint` and `sky-diagramming` are generated: edit `sky-workflow-authoring`, then run `scripts/gen-skills.sh`.
+
+A merged change reaches users with the next published release, which `skyway library update` fetches.
 
 ### CI gate
 

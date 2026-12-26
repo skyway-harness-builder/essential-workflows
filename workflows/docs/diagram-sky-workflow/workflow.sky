@@ -19,7 +19,7 @@ Entry point. Read target .sky file, parse node graph (depends_on / chain_from / 
 
 §draw§
 model = "haiku"
-skills = ["sky-workflow-authoring"]
+skills = ["sky-diagramming"]
 ui = "ui/draw"
 §§
 
