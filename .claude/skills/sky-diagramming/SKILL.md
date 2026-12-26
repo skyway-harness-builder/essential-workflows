@@ -61,6 +61,8 @@ Only mention depends_on, trigger_rule, chain_from, when, or loop when they are a
 ※※       ※※     doc / comment block; content is discarded by the parser
 ```
 
+Inside `⊕meta⊕` and `§<id>§`, each setting is one line, `key = value`. **An object value is JSON on that one line, with quoted keys:** `retry = {"max_attempts":2}`. TOML inline tables (`=` inside the braces) fail to parse (SKY-WF-001). Dotted keys build the same object one field per line: `retry.max_attempts = 2`.
+
 ## DAG Shape & Data Flow
 
 `depends_on` defines edges; nodes with no path between them run in parallel. A diagram explains a non-trivial DAG far better than a node list:
@@ -87,7 +89,7 @@ Only mention depends_on, trigger_rule, chain_from, when, or loop when they are a
                   ┌─────────┐
                   │   fix   │ ⟲  loop.until.bash = "make test"   ← repeats body until exit 0 (loop.max)
                   └─────────┘
-                       │  emit = { name = "fixed" }  → fires any workflow with trigger.sky_event.event = "fixed"
+                       │  emit = {"name":"fixed"}  → fires any workflow with trigger.sky_event.event = "fixed"
                        ▼
                      done
 ```
