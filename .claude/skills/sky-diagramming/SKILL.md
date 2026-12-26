@@ -47,7 +47,7 @@ when: none.
 Correct:
 ```
 ※resolve※
-Bash root node. Normalizes the issue reference into $SKY_OUTPUT_RESOLVE so all downstream nodes read it the same way regardless of trigger path.
+Bash root node. Normalizes the issue reference so all downstream nodes read it the same way regardless of trigger path.
 ※※
 ```
 Only mention depends_on, trigger_rule, chain_from, when, or loop when they are actually set on the node.
@@ -75,7 +75,7 @@ Inside `⊕meta⊕` and `§<id>§`, each setting is one line, `key = value`. **A
                   │ classify│  haiku → JSON
                   └─────────┘
                  ╱     │      ╲      depends_on = ["classify"]   ← fan-out, run in parallel
-                ▼      ▼       ▼     (each reads $SKY_OUTPUT_CLASSIFY)
+                ▼      ▼       ▼     (each reads $classify.output)
             ┌──────┐┌──────┐┌──────┐
             │  a   ││  b   ││  c   │
             └──────┘└──────┘└──────┘
@@ -94,7 +94,7 @@ Inside `⊕meta⊕` and `§<id>§`, each setting is one line, `key = value`. **A
                      done
 ```
 
-- **Edge** = `depends_on`. Upstream output reaches a node as `$SKY_OUTPUT_<ID>`.
+- **Edge** = `depends_on`. Upstream output reaches a prompt/http/eval node as `$<id>.output` and a bash/script node as `$SKY_OUTPUT_<ID>`.
 - **Parallel** = sibling nodes sharing a dependency; `trigger_rule` decides when the join fires (`all_done` default, `one_success`, …).
 - **Session reuse** = `chain_from` (solid intent, not a new edge — must also be in `depends_on`).
 - **Loop** = `⟲`, a modifier on the body kind.

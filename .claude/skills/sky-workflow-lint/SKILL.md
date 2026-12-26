@@ -58,7 +58,7 @@ tags: [skylence, sky, workflow, lint, errors]
 | SKY-WF-103 | Create the missing markdown file at the declared path, or remove the `ui` key |
 | SKY-WF-104 | Set `foreach.items` to a non-empty string array or a `$node.output`/`{{var}}` string reference |
 | SKY-WF-105 | Give the foreach node exactly one prompt/command/bash/script body; drop any `loop` block |
-| SKY-WF-107 | Remove `chain_from` — foreach items run in separate sessions; aggregate via `$SKY_OUTPUT_<ID>` instead |
+| SKY-WF-107 | Remove `chain_from` — foreach items run in separate sessions; read the node's aggregate output downstream instead |
 | SKY-WF-117 | Add `claude.isolation = "loose"` to `⊕meta⊕`. Deny lists (`denied_tools`, `pre_tool_use.deny`) work under strict and don't need it |
 | SKY-WF-118 | Quote the value the error points at; the usual cause is an unquoted colon followed by a space inside it (`long_description: "Checks the data: …"`) |
 
