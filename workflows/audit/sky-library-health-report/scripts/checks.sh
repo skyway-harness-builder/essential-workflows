@@ -1,5 +1,7 @@
 #!/bin/bash
 set -euo pipefail
+# The render prompt receives this output; "@ " stops Claude Code reading @<path> as a file to attach.
+exec > >(LC_ALL=C sed 's/@/@ /g') 2>&1
 DIR="$SKY_DIR"
 printf 'workflow\tlint\tllm_uncapped\tlast_run\n'
 for f in "$DIR"/*.sky; do

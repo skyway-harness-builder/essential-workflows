@@ -51,7 +51,7 @@ Do not change any `⊕meta⊕`, `§…§`, or `∆…∆` block, or any ※<id>�
 ∆∆
 
 ※lint※
-Loop fixer. Depends on draw (reads lint output, fixes file). Loops until skyway lint exits 0 (loop.until.bash), max 6 passes. Repairs any ※※ delimiter placement or stray glyphs introduced during diagram generation.
+Loop fixer. Depends on draw (runs lint itself, fixes file). Loops until skyway lint exits 0 (loop.until.bash), max 6 passes. Repairs any ※※ delimiter placement or stray glyphs introduced during diagram generation.
 ※※
 
 §lint§
@@ -64,7 +64,7 @@ ui = "ui/lint"
 §§
 
 ∆lint∆
-`skyway lint` failed on {{dir}}/{{name}}.sky. Read the lint output above and the file fresh, then fix every reported error and warning.
+Run `skyway lint "{{dir}}/{{name}}.sky"`. Read its output and the file fresh, then fix every reported error and warning. If lint already passes, make no edits.
 
 Likely causes after a header rewrite:
 - A ※※ opener or closer that is no longer alone on its own line.
