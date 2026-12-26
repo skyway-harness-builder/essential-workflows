@@ -47,7 +47,7 @@ when: none.
 Correct:
 ```
 ※resolve※
-Bash root node. Normalizes the issue reference into $SKY_OUTPUT_RESOLVE so all downstream nodes read it the same way regardless of trigger path.
+Bash root node. Normalizes the issue reference so all downstream nodes read it the same way regardless of trigger path.
 ※※
 ```
 Only mention depends_on, trigger_rule, chain_from, when, or loop when they are actually set on the node.
@@ -61,6 +61,8 @@ Only mention depends_on, trigger_rule, chain_from, when, or loop when they are a
 ※※       ※※     doc / comment block; content is discarded by the parser
 ```
 
+Inside `⊕meta⊕` and `§<id>§`, each setting is one line, `key = value`. **An object value is JSON on that one line, with quoted keys:** `retry = {"max_attempts":2}`. TOML inline tables (`=` inside the braces) fail to parse (SKY-WF-001). Dotted keys build the same object one field per line: `retry.max_attempts = 2`.
+
 ## DAG Shape & Data Flow
 
 `depends_on` defines edges; nodes with no path between them run in parallel. A diagram explains a non-trivial DAG far better than a node list:
@@ -73,7 +75,7 @@ Only mention depends_on, trigger_rule, chain_from, when, or loop when they are a
                   │ classify│  haiku → JSON
                   └─────────┘
                  ╱     │      ╲      depends_on = ["classify"]   ← fan-out, run in parallel
-                ▼      ▼       ▼     (each reads $SKY_OUTPUT_CLASSIFY)
+                ▼      ▼       ▼     (each reads $classify.output)
             ┌──────┐┌──────┐┌──────┐
             │  a   ││  b   ││  c   │
             └──────┘└──────┘└──────┘
@@ -87,12 +89,12 @@ Only mention depends_on, trigger_rule, chain_from, when, or loop when they are a
                   ┌─────────┐
                   │   fix   │ ⟲  loop.until.bash = "make test"   ← repeats body until exit 0 (loop.max)
                   └─────────┘
-                       │  emit = { name = "fixed" }  → fires any workflow with trigger.sky_event.event = "fixed"
+                       │  emit = {"name":"fixed"}  → fires any workflow with trigger.sky_event.event = "fixed"
                        ▼
                      done
 ```
 
-- **Edge** = `depends_on`. Upstream output reaches a node as `$SKY_OUTPUT_<ID>`.
+- **Edge** = `depends_on`. Upstream output reaches prompt/http/eval nodes, `invoke.vars` values and `spawn` worker prompts as `$<id>.output`, and bash/script nodes as `$SKY_OUTPUT_<ID>`.
 - **Parallel** = sibling nodes sharing a dependency; `trigger_rule` decides when the join fires (`all_done` default, `one_success`, …).
 - **Session reuse** = `chain_from` (solid intent, not a new edge — must also be in `depends_on`).
 - **Loop** = `⟲`, a modifier on the body kind.

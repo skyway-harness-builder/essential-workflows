@@ -47,7 +47,7 @@ when: none.
 Correct:
 ```
 ※resolve※
-Bash root node. Normalizes the issue reference into $SKY_OUTPUT_RESOLVE so all downstream nodes read it the same way regardless of trigger path.
+Bash root node. Normalizes the issue reference so all downstream nodes read it the same way regardless of trigger path.
 ※※
 ```
 Only mention depends_on, trigger_rule, chain_from, when, or loop when they are actually set on the node.
@@ -60,6 +60,8 @@ Only mention depends_on, trigger_rule, chain_from, when, or loop when they are a
 ∆<id>∆   ∆∆     node prompt body; pairs with §<id>§ by matching id; Claude receives it verbatim
 ※※       ※※     doc / comment block; content is discarded by the parser
 ```
+
+Inside `⊕meta⊕` and `§<id>§`, each setting is one line, `key = value`. **An object value is JSON on that one line, with quoted keys:** `retry = {"max_attempts":2}`. TOML inline tables (`=` inside the braces) fail to parse (SKY-WF-001). Dotted keys build the same object one field per line: `retry.max_attempts = 2`.
 
 ## Minimal Example
 
@@ -86,11 +88,43 @@ bash = "echo 'hello'"
 | `claude.isolation` | string | `"strict"` or `"loose"`; unset, the runtime default applies (strict in the daemon, loose under `skyway run`). `strict` runs `--bare` (suppresses hooks); `loose` loads project settings and is required by `permissions = "interactive"`. Invalid → SKY-WF-051. |
 | `secrets` | []string | Env-var names reachable via `${env:NAME}` in `mcp_servers` and `http` nodes. |
 | `mcp_servers` | object | Per-workflow MCP servers, merged with the managed mcp.json per run. Invalid shape → SKY-WF-049; name collision → SKY-WF-050. |
-| `hooks.pre_tool_use` | object | `{ inject = "...", deny = ["Tool", "*"] }` — workflow-level tool gating. |
-| `learnings` | object | `{ exclude = [...], only = [...], max_bytes = N }` — compound-knowledge injection (floor; overridable per node). Invalid → SKY-WF-062. |
+| `hooks.pre_tool_use` | object | `{"inject":"Run the tests before committing.","deny":["WebFetch"]}`: workflow-level tool gating. Either key may be omitted; `"*"` in `deny` blocks every tool. `inject` needs `claude.isolation = "loose"` (SKY-WF-117). |
+| `learnings` | object | `{"exclude":["patterns"],"max_bytes":16384}`: compound-knowledge injection (floor; overridable per node). Categories: `execution-rules`, `patterns`, `anti-patterns`, `project-notes`. `only` replaces `exclude`; setting both is invalid. Invalid → SKY-WF-062. |
 | `run_doc` | bool | Generate a shared scratchpad skeleton at run start (used by spawn/council). |
-| `ui` | string | Path to a dashboard UI card file describing the **whole workflow** for the outer workflow card. Same resolution rules as the node-level `ui` key: `"ui/workflow"` (extensionless) → locale set: `ui/workflow.<lang>.md` (e.g. `ui/workflow.en.md`, `ui/workflow.nl.md`); `"ui/overview.md"` → single file (locale "default"). The markdown file may have YAML frontmatter with `short_description` (one-line), `long_description` (problem + backstory), and a `changelog` list (`version`, `date` (optional), `note`); the body is freeform markdown rendered into the workflow card. Pure UI — ignored by the DAG engine. No matching file → SKY-WF-103 (warning). |
+| `ui` | string | Path to a dashboard UI card file describing the **whole workflow** for the outer workflow card. Same resolution rules as the node-level `ui` key: `"ui/workflow"` (extensionless) → locale set: `ui/workflow.<lang>.md` (e.g. `ui/workflow.en.md`, `ui/workflow.nl.md`); `"ui/overview.md"` → single file (locale "default"). The markdown file may have YAML frontmatter with `short_description` (one-line), `long_description` (problem + backstory), and a `changelog` list (`version`, `date` (optional), `note`); the body is freeform markdown rendered into the workflow card. Pure UI — ignored by the DAG engine. An extensionless path with no matching file → SKY-WF-103 (warning); lint does not check that a `.md` path exists. |
+| `params.<name>.*` | object | Declared run inputs. See Params below. |
 | `trigger.*` | — | Exactly one trigger. See below. |
+
+## Params
+
+Declare run inputs in `⊕meta⊕` as dotted keys, one field per line:
+
+```
+params.service.type = "string"
+params.service.required = true
+params.service.description = "Service to deploy."
+params.replicas.type = "number"
+params.replicas.default = 2
+params.skip-tests.type = "boolean"
+params.skip-tests.default = false
+params.env.type = "enum"
+params.env.enum = ["staging","prod"]
+params.env.default = "staging"
+```
+
+| Field | Notes |
+|-------|-------|
+| `type` | **Required.** `"string"`, `"number"`, `"boolean"` or `"enum"`. |
+| `required` | `true` or `false` (default). |
+| `default` | Must match `type`; for `enum`, one of the listed values. |
+| `description` | string |
+| `enum` | Non-empty list of non-empty strings. Required for `type = "enum"`, invalid otherwise. |
+
+A name starts with a letter or `_` and continues with letters, digits, `_` or `-`; a dot would split the key. A bad declaration → SKY-WF-116.
+
+Pass values with `skyway run <name> --var service=api --var replicas=3`; an `invoke` node passes them in `vars`, as strings. Once a workflow declares `params`, a run enforces them: a `required` param with no default must be passed (SKY-RUN-054). A value of the wrong type or outside `enum` is rejected, and so is a `--var` that no param declares (SKY-RUN-055). An empty value (`--var env=`) counts as not passed: the default applies, and a `required` param without one fails. A param with no default stays literal `{{name}}` in the prompt when not passed, and renders empty when passed empty. Values reach prompts as `{{service}}` and bash as `$SKY_SERVICE` (uppercased, `-` → `_`: `skip-tests` → `$SKY_SKIP_TESTS`).
+
+`--issue` and `--pr` set the vars `issue.number` and `pr.number`, so a workflow with `params` rejects them unless it declares those names. A dotted key can't (the dot splits it); use the JSON form, on a line above any `params.<name>.*` lines: `params = {"issue.number":{"type":"number"},"pr.number":{"type":"number"}}`.
 
 ## MCP Servers & Transports
 
@@ -116,8 +150,8 @@ Each node is a fresh Claude session, so transport choice is mostly about **start
 
 When a workflow must send email, post to Slack, or call a webhook sink, do not hand-write curl in orchestration nodes. Use this order of preference:
 
-1. **Invoke a library micro-workflow** — `invoke = { target = "send-email", vars = { to = "...", subject = "...", content = "..." } }` or `invoke = { target = "post-slack", vars = { webhook_env_name = "SLACK_WEBHOOK_URL", text = "..." } }`. Deterministic, versioned, lint-checked. No `retry` on sinks.
-2. **HTTP node** — when the sink has a stable URL and auth fits the secrets allowlist: `http = { url = "...", method = "POST", headers = { Authorization = "Bearer ${env:TOKEN}" }, body = "...", timeout_s = 30 }`. Declare every `${env:NAME}` in `secrets = [...]`. No `retry` on sinks.
+1. **Invoke a library micro-workflow** — `invoke = {"target":"send-email","vars":{"to":"ops@example.com","subject":"Deploy finished","content":"All checks passed."}}` or `invoke = {"target":"post-slack","vars":{"webhook_env_name":"SLACK_WEBHOOK_URL","text":"Deploy finished"}}`. Deterministic, versioned, lint-checked. No `retry` on sinks.
+2. **HTTP node** — when the sink has a stable URL and auth fits the secrets allowlist: `http = {"url":"https://api.example.com/notify","method":"POST","headers":{"Authorization":"Bearer ${env:TOKEN}"},"body":"{\"text\":\"Deploy finished\"}","timeout_s":30}`. Declare every `${env:NAME}` in `secrets`, here `secrets = ["TOKEN"]`. No `retry` on sinks.
 3. **Bash + curl** — bespoke sinks only. Build JSON with `jq -n` (never inline quoting). Always `curl --fail --max-time 30`. Read bearer tokens from the shell env (`"$SKY_MAIL_TOKEN"`, `"$EMAIL_API_TOKEN"`). No `retry` on sinks.
 
 The `send-email` micro-workflow POSTs to `http://127.0.0.1:3090/api/mail/send` with `Authorization: Bearer "${EMAIL_API_TOKEN:-$SKY_MAIL_TOKEN}"`. The daemon injects `SKY_MAIL_TOKEN` into every run subprocess.
@@ -129,10 +163,10 @@ Set **exactly one**. With no trigger block, the workflow is **manual** — run v
 | Trigger | Keys |
 |---------|------|
 | Manual | (no trigger block) — `skyway run <name> --var k=v` |
-| GitHub | `trigger.github.events = ["issues", "pull_request", "issue_comment", "check_run.completed", …]`; `trigger.github.label = "..."`; `trigger.github.fork_policy = "deny"\|"allow"\|"trusted-only"`; `trigger.github.trusted_authors = [...]`; `trigger.github.check_run = { conclusion = "failure", name = "CI" }` (requires `check_run.completed` in events — SKY-WF-094; bad conclusion → SKY-WF-093) |
+| GitHub | `trigger.github.events = ["issues.opened","pull_request.opened","issue_comment.created","check_run.completed"]` (names are `<event>.<action>`, matched exactly; an event without an action, such as `push`, uses the bare name); `trigger.github.label = "..."`; `trigger.github.fork_policy = "trusted-only"` (default `"deny"`; also `"allow"`); `trigger.github.trusted_authors = ["octocat"]` (used with `"trusted-only"`); `trigger.github.check_run = {"conclusion":"failure","name":"CI"}` (requires `check_run.completed` in events — SKY-WF-094; bad conclusion → SKY-WF-093) |
 | Sky event | `trigger.sky_event.event = "deploy.completed"` — exact name emitted by another workflow's `emit` |
 | Schedule | `trigger.schedule.cron = "0 3 * * *"` (required, standard 5-field `min hour dom mon dow`); `trigger.schedule.timezone = "Europe/Brussels"` (optional IANA name, defaults UTC). Missing cron → SKY-WF-096; bad expr → SKY-WF-097; bad timezone → SKY-WF-098. The daemon must be running for schedules to fire. |
-| Sentry / Linear / Jira | `trigger.<source>.events = [...]` — generic event-list triggers (empty list → SKY-WF-095) |
+| Sentry / Linear / Jira | `trigger.sentry.events = ["issue.created"]`, `trigger.linear.events = ["Issue.create"]`, `trigger.jira.events = ["jira:issue_created"]`: generic event-list triggers, names matched exactly (empty list → SKY-WF-095) |
 
 **Schedule timezone & DST.** Schedule times resolve against an explicit IANA timezone — never the host's OS-local zone. Resolution order: `trigger.schedule.timezone` → the daemon's `SKY_SCHEDULE_TIMEZONE` config default → `UTC`. Because resolution uses IANA names, DST is handled by wall-clock: `0 3 * * *` fires at **03:00 local in both winter and summer** (the UTC offset shifts, the hour does not). At a spring-forward gap the run advances to the next valid time; at a fall-back overlap it fires once. Use a region name like `Europe/Brussels`, not a fixed offset or `Local` (rejected by SKY-WF-098). Note: `trigger.cron` (top-level) is **not** a trigger — the key is `trigger.schedule.cron`.
 
@@ -140,7 +174,7 @@ Set **exactly one**. With no trigger block, the workflow is **manual** — run v
 
 | Key | Type | Notes |
 |-----|------|-------|
-| `depends_on` | []string | Node IDs this node waits for. Output available as `$SKY_OUTPUT_<ID>`. Unknown ref → SKY-WF-021. |
+| `depends_on` | []string | Node IDs this node waits for. Their output is `$<id>.output` in prompt/http/eval, `invoke.vars` values and `spawn` worker prompts, and `$SKY_OUTPUT_<ID>` in bash/script. Unknown ref → SKY-WF-021. |
 | `when` | string | Condition; node skipped if false. See grammar below. |
 | `model` | string | Alias `sonnet` (default if omitted), `opus`, `haiku` or `fable`, which Claude Code resolves to the newest model in that family, or a full ID such as `claude-sonnet-5-5` to pin one (`fable` and full IDs need a skyway built with workflow-lint v1.9.0+). Not required — runtime defaults to sonnet. |
 | `effort` | string | Claude effort level, e.g. `"max"` (extended thinking). |
@@ -161,12 +195,12 @@ Set **exactly one**. With no trigger block, the workflow is **manual** — run v
 | `sandbox` | object | JSON, e.g. `{"filesystem": {"allow": ["rel/path"]}}` → `--add-dir`. Absolute/escaping path → SKY-WF-054. |
 | `links` | []string | Codebase names whose paths are injected via `--add-dir`. Empty/with separator → SKY-WF-092. |
 | `learnings` | object | Per-node override of the workflow learnings config. |
-| `hooks` | object | Per-node hooks: `map[event][]{ matcher, response, timeout }`. Needs `claude.isolation = "loose"` in `⊕meta⊕`; strict's `--bare` skips them (SKY-WF-117). |
-| `retry` | object | `{ max_attempts = 1..5, delay_ms = N, on_error = "transient"\|"all" }`. |
-| `output_format` | string | JSON Schema for structured output → `--json-schema`. **Value must be a compact JSON string on one line**, not a TOML inline table. Correct: `output_format = {"type":"object","required":["x"],"properties":{"x":{"type":"string"}}}`. Wrong: `output_format = { type = "object", ... }` (TOML syntax, SKY-WF-001 parse error). Invalid schema → SKY-WF-060. |
-| `emit` | object\|string | Sky event emitted on success: `"evt.name"` or `{ name = "evt", payload = { k = "v" } }`. |
+| `hooks` | object | Per-node hooks, event name → list of rules: `{"PreToolUse":[{"matcher":"Bash","response":"deny"}]}`. `matcher` is a regex on the tool name (empty matches all); `response` is `"allow"`, `"deny"` or text to inject; `timeout` (seconds) is parsed, not enforced yet. Needs `claude.isolation = "loose"` in `⊕meta⊕`; strict's `--bare` skips them (SKY-WF-117). |
+| `retry` | object | `{"max_attempts":3,"delay_ms":2000,"on_error":"transient"}`. `max_attempts` 1–5; `delay_ms` 1000–60000, defaults to 2000; `on_error` is `"transient"` (default) or `"all"`. |
+| `output_format` | object | JSON Schema for structured output → `--json-schema`, e.g. `{"type":"object","required":["x"],"properties":{"x":{"type":"string"}}}`. Invalid schema → SKY-WF-060. |
+| `emit` | object\|string | Sky event emitted on success: `"evt.name"` or `{"name":"evt","payload":{"k":"v"}}`. |
 | `safety` | string | `requires_permission` suppresses SKY-WF-063 on a destructive bash node. |
-| `ui` | string | Path to a dashboard UI card file (relative to the `.sky` file). Two forms: `"ui/<step>"` (extensionless) → locale set: resolves `ui/<step>.<lang>.md` (e.g. `ui/review.en.md`, `ui/review.nl.md`); `"ui/<step>.md"` → single file (locale "default"). Each file may have YAML frontmatter (`short_description`, `long_description`); markdown body is rendered to HTML in the node card. Pure UI — ignored by the DAG engine. No matching file → SKY-WF-103 (warning). The same frontmatter keys (`short_description`, `long_description`) are shared with the workflow-level `ui` key in `⊕meta⊕` (which additionally supports a `changelog` list). |
+| `ui` | string | Path to a dashboard UI card file (relative to the `.sky` file). Two forms: `"ui/<step>"` (extensionless) → locale set: resolves `ui/<step>.<lang>.md` (e.g. `ui/review.en.md`, `ui/review.nl.md`); `"ui/<step>.md"` → single file (locale "default"). Each file may have YAML frontmatter (`short_description`, `long_description`); markdown body is rendered to HTML in the node card. Pure UI — ignored by the DAG engine. An extensionless path with no matching file → SKY-WF-103 (warning); lint does not check that a `.md` path exists. The same frontmatter keys (`short_description`, `long_description`) are shared with the workflow-level `ui` key in `⊕meta⊕` (which additionally supports a `changelog` list). |
 
 ## Node Kinds
 
@@ -177,19 +211,19 @@ Exactly one execution kind per node (more than one → SKY-WF-024; none → SKY-
 | prompt | a `∆<id>∆` block (the prompt text). `model` selects the Claude model. |
 | command | `command = ".sky/commands/<name>.md"`; optional `∆` block appended. Missing file → SKY-WF-010. |
 | bash | `bash = "single-line shell command"`. No `∆` block. For multi-line scripts use `bash_file = "./scripts/<name>.sh"` (place the file in a `scripts/` subdirectory alongside the `.sky` file). Triple-quoted strings (`bash = """..."""`) are not supported and cause SKY-WF-001. |
-| script | `script = { runtime = "bun"\|"uv", timeout = 30000, deps = [...] }`; body from the `∆` block. Bad runtime/templated deps → SKY-WF-052; binary missing → SKY-WF-053. |
-| http | `http = { url, method = "GET", headers = {...}, body, expect_status = 0, timeout_s = 30 }`. Missing url → SKY-WF-034. |
-| eval | `eval = { source = "$node.output", contains \| matches \| equals }` — exactly one assertion (SKY-WF-035/036). |
-| loop | `loop = { until = { bash \| eval }, max = 10, idle_timeout_ms = N }`. Body can't be http/eval/wait (SKY-WF-037); until needs exactly one of bash/eval (SKY-WF-038); `max` cap 100 (SKY-WF-046); idle_timeout_ms is bash-only (SKY-WF-058). |
-| foreach | `foreach = { items = ["a","b"] \| "$node.output" \| "{{var}}", max_concurrency = 3 }`. Body must be exactly one of prompt/command/bash/bash_file/script (SKY-WF-105); `items` invalid/empty → SKY-WF-104; `max_concurrency` out of 0–32 → SKY-WF-106; `chain_from` into/out of the node → SKY-WF-107. Runs the body once per resolved item (default sequential; up to `max_concurrency` in parallel); child steps named `<node-id>.<index>`; aggregate output is a JSON array of per-item outputs in order. |
-| wait | `wait = { prompt, channel = "manual"\|"webhook", timeout = "24h", approvers = [...] }`. Bad channel → SKY-WF-039; bad timeout → SKY-WF-040. |
-| approval | structured gate extending wait: `{ prompt, channel, timeout, approvers, capture_response, on_reject = { prompt, prompt_node, max_attempts = 0..10 } }`. |
-| cancel | `cancel = { reason = "..." }` — aborts the run; pair with `when`. |
-| invoke | `invoke = { target = "other-workflow", vars = { k = "v" } }` — synchronous child run. Literal target only (SKY-WF-064); no self-invoke (066); not inside a loop (065); must exist (067). |
-| acquire_lock / release_lock | `acquire_lock = { key = "name", ttl = "10m" }` (ttl default 10m, max 1h, ignored on release). Missing key → SKY-WF-068; bad ttl → SKY-WF-069. |
-| spawn | `spawn = { workers = [{ id, prompt, model }], max_wait = "25m", on_idle = "any"\|"all", continue_prompt = "...", boundary = { read_only, own = [...], must_not_edit = [...] } }`. Empty workers → 078; empty id/prompt → 079/080; bad max_wait → 081; bad on_idle → 082; contradictory boundary → 083; `**` glob → 084. |
-| council | `council = { members = [{ id, prompt }], synthesis = "...", max_wait = "25m", max_budget_usd = N }` — read-only advisors + synthesis. Empty members → 085; empty member → 086; empty synthesis → 087; bad max_wait → 088; negative budget → 089. |
-| review | `review = { base = "main", target = "<pr#\|branch>", paths = [...] }` — built-in read-only code review. Empty path entry → SKY-WF-091. |
+| script | `script = {"runtime":"bun","timeout":30000,"deps":["zod"]}`; body from the `∆` block. `runtime` is `"bun"` or `"uv"`; `timeout` is in ms (default 30000). Bad runtime/templated deps → SKY-WF-052; binary missing → SKY-WF-053. |
+| http | `http = {"url":"https://api.example.com/items","method":"GET","headers":{"Accept":"application/json"},"expect_status":200,"timeout_s":30}`. Only `url` is required (SKY-WF-034). `method` defaults to GET; `body` is a string; `expect_status` 0 (default) accepts any 2xx; `timeout_s` defaults to 30. |
+| eval | `eval = {"source":"$build.output","contains":"OK"}`: exactly one of `contains`, `matches` (regex) or `equals` (SKY-WF-035/036). |
+| loop | `loop = {"until":{"bash":"make test"},"max":10}`. Body can't be http/eval/wait (SKY-WF-037); `until` takes exactly one of `bash` or `eval`, the latter shaped like the eval node's object (SKY-WF-038); `max` defaults to 10, cap 100 (SKY-WF-046); `idle_timeout_ms`, beside `max`, is bash-only (SKY-WF-058). |
+| foreach | `foreach = {"items":["a","b"],"max_concurrency":3}`. `items` may instead be a string holding a `$node.output` or `{{var}}` reference. Body must be exactly one of prompt/command/bash/bash_file/script (SKY-WF-105); `items` invalid/empty → SKY-WF-104; `max_concurrency` out of 0–32 → SKY-WF-106; `chain_from` into/out of the node → SKY-WF-107. Runs the body once per resolved item (default sequential; up to `max_concurrency` in parallel); child steps named `<node-id>.<index>`; aggregate output is a JSON array of per-item outputs in order. |
+| wait | `wait = {"prompt":"Deploy to production?","channel":"manual","timeout":"24h","approvers":["alice"]}`. `channel` is `"manual"` (default) or `"webhook"`. Bad channel → SKY-WF-039; bad timeout → SKY-WF-040. |
+| approval | structured gate extending wait: `approval = {"prompt":"Ship the release?","channel":"manual","timeout":"24h","approvers":["alice"],"capture_response":true,"on_reject":{"prompt":"Release rejected.","max_attempts":2}}`. `on_reject.max_attempts` is 0–10; `on_reject.prompt_node` names a direct `depends_on` prompt or command node to re-run. |
+| cancel | `cancel = {"reason":"tests failed"}`: aborts the run; pair with `when`. |
+| invoke | `invoke = {"target":"other-workflow","vars":{"k":"v"}}`: synchronous child run; `vars` values are strings. Literal target only (SKY-WF-064); no self-invoke (066); not inside a loop (065); must exist (067). |
+| acquire_lock / release_lock | `acquire_lock = {"key":"deploy-prod","ttl":"10m"}`, then `release_lock = {"key":"deploy-prod"}` (ttl default 10m, max 1h, ignored on release). Missing key → SKY-WF-068; bad ttl → SKY-WF-069. |
+| spawn | `spawn = {"workers":[{"id":"api","prompt":"Audit the API handlers.","model":"haiku"},{"id":"db","prompt":"Audit the queries."}],"max_wait":"25m","on_idle":"all","continue_prompt":"Finish and report.","boundary":{"own":["docs/*"],"must_not_edit":["go.mod"]}}`. `on_idle` is `"any"` or `"all"`; `boundary` takes either `read_only` (bool) or the `own` / `must_not_edit` path lists. Empty workers → 078; empty id/prompt → 079/080; bad max_wait → 081; bad on_idle → 082; contradictory boundary → 083; `**` glob → 084. |
+| council | `council = {"members":[{"id":"security","prompt":"Review for security."},{"id":"performance","prompt":"Review for performance."}],"synthesis":"Merge into one recommendation.","max_wait":"25m","max_budget_usd":2}`: read-only advisors + synthesis. Empty members → 085; empty member → 086; empty synthesis → 087; bad max_wait → 088; negative budget → 089. |
+| review | `review = {"base":"main","target":"feature/login","paths":["src/*.go"]}`: built-in read-only code review. `base` defaults to main; `target` is a branch or another git ref that exists in the repo, not a bare PR number; without it, HEAD is compared with `base` (uncommitted changes are not included). `paths` are globs in which `*` matches one path segment; if nothing matches, the diff is not filtered. Empty path entry → SKY-WF-091. |
 
 ## DAG Shape & Data Flow
 
@@ -203,7 +237,7 @@ Exactly one execution kind per node (more than one → SKY-WF-024; none → SKY-
                   │ classify│  haiku → JSON
                   └─────────┘
                  ╱     │      ╲      depends_on = ["classify"]   ← fan-out, run in parallel
-                ▼      ▼       ▼     (each reads $SKY_OUTPUT_CLASSIFY)
+                ▼      ▼       ▼     (each reads $classify.output)
             ┌──────┐┌──────┐┌──────┐
             │  a   ││  b   ││  c   │
             └──────┘└──────┘└──────┘
@@ -217,12 +251,12 @@ Exactly one execution kind per node (more than one → SKY-WF-024; none → SKY-
                   ┌─────────┐
                   │   fix   │ ⟲  loop.until.bash = "make test"   ← repeats body until exit 0 (loop.max)
                   └─────────┘
-                       │  emit = { name = "fixed" }  → fires any workflow with trigger.sky_event.event = "fixed"
+                       │  emit = {"name":"fixed"}  → fires any workflow with trigger.sky_event.event = "fixed"
                        ▼
                      done
 ```
 
-- **Edge** = `depends_on`. Upstream output reaches a node as `$SKY_OUTPUT_<ID>`.
+- **Edge** = `depends_on`. Upstream output reaches prompt/http/eval nodes, `invoke.vars` values and `spawn` worker prompts as `$<id>.output`, and bash/script nodes as `$SKY_OUTPUT_<ID>`.
 - **Parallel** = sibling nodes sharing a dependency; `trigger_rule` decides when the join fires (`all_done` default, `one_success`, …).
 - **Session reuse** = `chain_from` (solid intent, not a new edge — must also be in `depends_on`).
 - **Loop** = `⟲`, a modifier on the body kind.
@@ -239,11 +273,11 @@ Choose whatever a human grasps fastest, and optimize the diagram for that human 
 
 ## Templates & Variables
 
-`{{var}}` expansion runs in **prompt, http, and eval** node fields — **not** in `bash`, `script`, or `loop.until.bash` (use `$SKY_*` env vars there). A `foreach` node's body follows the same rule: `{{item}}`/`{{item_index}}`/`{{item_total}}` reach only the prompt/template channel; a bash/script body must read `$SKY_ITEM`/`$SKY_ITEM_INDEX`/`$SKY_ITEM_TOTAL` instead.
+`{{var}}` expansion runs in **prompts, http `url`/`body`, eval `source`, `invoke.vars` values and `spawn` worker prompts** — **not** in `bash`, `script`, or `loop.until.bash` (use `$SKY_*` env vars there). A `foreach` node's body follows the same rule: `{{item}}`/`{{item_index}}`/`{{item_total}}` reach only the prompt/template channel; a bash/script body must read `$SKY_ITEM`/`$SKY_ITEM_INDEX`/`$SKY_ITEM_TOTAL` instead.
 
 | Surface | Reference |
 |---------|-----------|
-| `∆` prompt / http / eval | `{{issue.title}}`, `{{repo.full_name}}`, `{{name}}` and other `--var` keys; `$SKY_OUTPUT_<ID>` |
+| `∆` prompt, http `url`·`body`, eval `source`, `invoke.vars` values, `spawn` worker prompts | `{{issue.title}}`, `{{repo.full_name}}`, `{{name}}` and other `--var` keys; `$<id>.output`, `$<id>.output.field` |
 | `bash` / `loop.until.bash` / `script` | `"$SKY_ISSUE_NUMBER"`, `"$SKY_OUTPUT_<ID>"`, `"$SKY_<UPPER_KEY>"`; in script: `process.env.SKY_OUTPUT_<ID>` |
 | `foreach` prompt/command body | `{{item}}`, `{{item_index}}` (0-based), `{{item_total}}` |
 | `foreach` bash/script body | `"$SKY_ITEM"`, `"$SKY_ITEM_INDEX"`, `"$SKY_ITEM_TOTAL"` |
@@ -282,14 +316,14 @@ Write the workflow file entirely in **English** — `name`, every config key, al
 - Put a non-scalar (object/array) entry in a `foreach.items` literal array — only string entries are supported; a resolved item is always a scalar (numbers/bools arrive as their JSON text).
 - Use `${env:NAME}` in `prompt`/`bash`/`eval`/`script` — it resolves only for `mcp_servers`/`http` (SKY-WF-057). In bash, read `"$GITHUB_TOKEN"` directly.
 - Put a schedule under `trigger.cron` — the key is `trigger.schedule.cron`; a bare `trigger.cron` is not a recognized trigger.
-- Use `trigger.github_status`: that key does not exist. For CI check-run failures use `trigger.github.events = ["check_run.completed"]` paired with `trigger.github.check_run = { conclusion = "failure", name = "CI Name" }`.
-- Write `output_format` as a TOML inline table (`output_format = { type = "object", ... }`): the value must be a compact JSON string: `output_format = {"type":"object","properties":{...}}`.
+- Use `trigger.github_status`: that key does not exist. For CI check-run failures use `trigger.github.events = ["check_run.completed"]` paired with `trigger.github.check_run = {"conclusion":"failure","name":"CI Name"}`.
+- Write an object value as a TOML inline table (`=` inside the braces): use JSON (SKY-WF-001).
 - Write multi-line bash inline: use `bash_file = "./scripts/<name>.sh"` instead; triple-quoted strings cause a parse error.
 - Commit secrets/tokens/`.env`.
 - Change an `output_format` schema without updating the `∆` prompt that produces it.
 - Run a destructive bash command without `safety = "requires_permission"` (SKY-WF-063).
 - Add an `emit` that re-triggers a workflow already in the ancestor chain — the chain depth cap is **5** and over-cap dispatch is silently suppressed.
-- Put Claude Code magic keywords — `ultrathink`, `ultraplan`, `ultrareview`, `ultracode` — in a `∆` prompt body. They are meant for interactive Claude Code, not workflow authoring. `ultrathink`, `ultraplan` and `ultrareview` are flagged by SKY-WF-061: they still fire under `skyway run` (sky drives Claude via `--input-format stream-json`, not `-p`), and `ultrathink` injects a "reason thoroughly" nudge you did not intend and cannot control per-node. Express intent explicitly instead: write what you want the node to do, and set reasoning via `effort = "..."` or `thinking = { ... }` on the node, never via a keyword in the prose.
+- Put Claude Code magic keywords — `ultrathink`, `ultraplan`, `ultrareview`, `ultracode` — in a `∆` prompt body. They are meant for interactive Claude Code, not workflow authoring. `ultrathink`, `ultraplan` and `ultrareview` are flagged by SKY-WF-061: they still fire under `skyway run` (sky drives Claude via `--input-format stream-json`, not `-p`), and `ultrathink` injects a "reason thoroughly" nudge you did not intend and cannot control per-node. Express intent explicitly instead: write what you want the node to do, and set reasoning via `effort = "..."` or `thinking = {"mode":"adaptive"}` on the node, never via a keyword in the prose.
 
 ## Lint Codes (SKY-WF-*)
 
@@ -317,9 +351,9 @@ Write the workflow file entirely in **English** — `name`, every config key, al
 | 096–098 | schedule: cron field required / cron expression invalid (5-field) / timezone not a valid IANA location |
 | 099–101 | bash_file mutually exclusive with bash / file not found / shellcheck warning (non-blocking) |
 | 102 | `※<id>※` doc block names a nonexistent node id (warning, non-blocking) |
-| 103 | `ui` resolves to no markdown files (warning), at workflow level in `⊕meta⊕` or on a node: create the missing file(s) or remove the key |
+| 103 | an extensionless `ui` path resolves to no markdown files (warning), at workflow level in `⊕meta⊕` or on a node: create the missing file(s) or remove the key. A `.md` path is not checked |
 | 104–107 | foreach: `items` missing/empty/not strings (or literal array over 100) / body not exactly one of prompt·command·bash·bash_file·script (or combined with `loop` or another incompatible modifier) / `max_concurrency` out of 0–32 / `chain_from` set on or targeting a foreach node |
-| 108–110 | params: `{{var}}` neither declared in `params` nor trigger/system data (warning) / `invoke.vars` misses a required target param or names an undeclared one / `invoke.vars` value does not match the param's type or enum (a `{{var}}` or `$SKY_OUTPUT_*` reference fails for number, boolean and enum). 067, 109 and 110 are reported by `skyway lint --scope all`, not when linting one file |
+| 108–110 | params: `{{var}}` neither declared in `params` nor trigger/system data (warning) / `invoke.vars` misses a required target param or names an undeclared one / `invoke.vars` value does not match the param's type or enum (a `{{var}}` or `$<id>.output` reference fails for number, boolean and enum). 067, 109 and 110 are reported by `skyway lint --scope all`, not when linting one file |
 | 111–112 | bash, warnings: `curl` without `--fail`/`-f` / `curl` without `--max-time`/`-m` |
 | 113 | `retry` on a sink-like node of any kind (send, post, create, …) (warning) |
 | 114 | bash body is essentially one `curl` call (info): use an `http` node |
@@ -340,7 +374,7 @@ Write the workflow file entirely in **English** — `name`, every config key, al
 | SKY-WF-103 | Create the missing markdown file at the declared path, or remove the `ui` key |
 | SKY-WF-104 | Set `foreach.items` to a non-empty string array or a `$node.output`/`{{var}}` string reference |
 | SKY-WF-105 | Give the foreach node exactly one prompt/command/bash/script body; drop any `loop` block |
-| SKY-WF-107 | Remove `chain_from` — foreach items run in separate sessions; aggregate via `$SKY_OUTPUT_<ID>` instead |
+| SKY-WF-107 | Remove `chain_from` — foreach items run in separate sessions; read the node's aggregate output downstream instead |
 | SKY-WF-117 | Add `claude.isolation = "loose"` to `⊕meta⊕`. Deny lists (`denied_tools`, `pre_tool_use.deny`) work under strict and don't need it |
 | SKY-WF-118 | Quote the value the error points at; the usual cause is an unquoted colon followed by a space inside it (`long_description: "Checks the data: …"`) |
 
@@ -350,5 +384,5 @@ Write the workflow file entirely in **English** — `name`, every config key, al
 2. Every `∆id∆` has a matching `§id§`; exactly one execution kind per node.
 3. Every `chain_from` is in `depends_on` and targets a prompt/command node; every `when` RHS is quoted.
 4. No `{{var}}` in bash/script/loop bodies; all `$SKY_*` shell-quoted; every `${env:NAME}` declared in `secrets`.
-5. If `ui` is set in `⊕meta⊕` or on any node, the referenced markdown file(s) exist relative to the `.sky` file (SKY-WF-103 warns when they do not), and their frontmatter is valid YAML: quote any value that contains a colon followed by a space (`long_description: "Checks the data: …"`), or skyway ignores the frontmatter and lint fails with SKY-WF-118. Workflow-level `ui` in `⊕meta⊕` additionally supports a `changelog` list (`version`, `date`, `note`) in its frontmatter.
+5. If `ui` is set in `⊕meta⊕` or on any node, the referenced markdown file(s) exist relative to the `.sky` file. SKY-WF-103 warns only for the extensionless form, so check a `.md` path yourself. Their frontmatter must be valid YAML: quote any value that contains a colon followed by a space (`long_description: "Checks the data: …"`), or skyway ignores the frontmatter and lint fails with SKY-WF-118. Workflow-level `ui` in `⊕meta⊕` additionally supports a `changelog` list (`version`, `date`, `note`) in its frontmatter.
 6. `skyway lint` passes clean.
