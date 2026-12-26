@@ -1,6 +1,6 @@
 apiVersion: skylence.be/v1
-version: 3.0.0
-updated_at: "2026-11-05"
+version: 3.1.0
+updated_at: "2026-12-26"
 
 stores:
   - name: authoring
@@ -353,6 +353,14 @@ entries:
     path: workflows/docs/bulk-annotate-workflows/workflow.sky
     description: "Annotate all workflow.sky files in the given folders with inline rationale comments, then lint each clean. Fire via: skyway run bulk-annotate-workflows --var dirs=<dirs>"
     tags: [meta, docs, annotate, manual]
+    store: docs
+    plugin: docs
+
+  - kind: skill
+    name: sky-diagramming
+    path: .claude/skills/sky-diagramming/SKILL.md
+    description: "Document a .sky workflow for human readers: delimiter blocks, comment and annotation rules, DAG shape and diagram choice. Generated from sky-workflow-authoring; load on nodes that draw or update diagrams (diagram-sky-workflow)."
+    tags: [meta, skylence, sky, workflow, diagram, docs]
     store: docs
     plugin: docs
 
