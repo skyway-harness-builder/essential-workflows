@@ -7,7 +7,7 @@ ui = "ui/workflow"
 ⊕⊕
 
 ※find※
-Resolve source/dest paths from $SKY_MODE (archive|restore); fail if source missing or dest exists.
+Resolve source/dest paths from $SKY_MODE (archive|restore); fail if the name is not a plain file name, source is missing or dest exists.
 ※※
 
 §find§
@@ -40,7 +40,7 @@ ui = "ui/move"
 §§
 
 ※verify※
-Lint the moved workflow file at its new location to confirm no syntax errors from the move. Depends on move (all_success).
+Check that the workflow file is at its new location, then lint it. Depends on move (all_success).
 ※※
 
 §verify§

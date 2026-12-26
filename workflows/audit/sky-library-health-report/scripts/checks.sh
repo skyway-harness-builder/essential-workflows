@@ -18,3 +18,5 @@ for f in "$DIR"/*.sky; do
   if [ -n "$REC" ]; then LAST=seen; fi
   printf '%s\t%s\t%s\t%s\n' "$BASE" "$LINT" "$UNCAPPED" "$LAST"
 done
+# A report from an earlier run must not pass verify: set it aside before render writes a new one.
+if [ -f "$DIR/HEALTH.md" ]; then mv -f "$DIR/HEALTH.md" "$DIR/HEALTH.md.prev"; fi

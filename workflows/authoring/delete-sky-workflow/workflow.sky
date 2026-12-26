@@ -47,7 +47,7 @@ ui = "ui/workflow"
 ⊕⊕
 
 ※find※
-Locate workflow by name; exit non-zero if not found, halting the run.
+Locate workflow by name; exit non-zero if not found or if the name holds a /, halting the run.
 No dependencies. Resolves {{dir}}/{{name}}.sky.
 ※※
 
@@ -58,11 +58,12 @@ ui = "ui/find"
 
 ※confirm※
 Manual approval gate: human confirms deletion (irreversible action).
-depends_on: find. wait.channel=manual, timeout=1h, prompt=delete {{dir}}/{{name}}.sky.
+depends_on: find (all_success). wait.channel=manual, timeout=1h, prompt=delete {{dir}}/{{name}}.sky.
 ※※
 
 §confirm§
 depends_on = ["find"]
+trigger_rule = "all_success"
 wait.prompt = "Delete {{dir}}/{{name}}.sky? Approve to remove it, reject to keep."
 wait.channel = "manual"
 wait.timeout = "1h"
@@ -71,11 +72,12 @@ ui = "ui/confirm"
 
 ※remove※
 Delete the workflow file after approval.
-depends_on: confirm. Executes rm {{dir}}/{{name}}.sky.
+depends_on: confirm (all_success). Checks the name again, then executes rm {{dir}}/{{name}}.sky.
 ※※
 
 §remove§
 depends_on = ["confirm"]
+trigger_rule = "all_success"
 bash_file = "./scripts/remove.sh"
 ui = "ui/remove"
 §§

@@ -1,7 +1,7 @@
 ※※
 # rename-sky-workflow
 
-Manually-run workflow that renames a `.sky` file atomically: it `git mv`s the file,
+Manually-run workflow that renames a `.sky` file: it `git mv`s the file,
 fixes its `⊕meta⊕ name =` field, and rewrites `skyway run <old>` references across the
 library — behind a manual gate — then lints the result and verifies the old name is
 gone. Pure bash, no LLM tokens.
@@ -42,10 +42,11 @@ Run it (state where the workflow lives with --var dir):
   - name      current kebab-case filename (no .sky extension)
   - new-name  new kebab-case filename + workflow name (no .sky extension)
 
-Scope note: the reference rewrite targets `skyway run <old>` occurrences. It does a
-plain text replace, so if one workflow name is a prefix of another the verify step
-flags any leftover for manual review. It does not touch `sky_event` names (those are
-event identifiers, not workflow names).
+Scope note: the reference rewrite targets `skyway run <old>` occurrences in the
+`.sky` files directly in <dir>. The name must end there, so a longer name that starts
+with <old> is left alone. Verify warns about references it finds anywhere else under
+<dir>. It does not touch `sky_event` names (those are event identifiers, not workflow
+names). Names may hold letters, digits, - and _ only.
 ※※
 
 ⊕meta⊕
@@ -66,7 +67,7 @@ ui = "ui/workflow"
 ⊕⊕
 
 ※find※
-Step 1 — find. Resolves the source file, refuses if the target name already exists,
+Step 1 — find. Resolves the source file, refuses an unsafe name, an existing target or a file apply could not rewrite,
 and prints every `skyway run <old>` reference that the apply step will rewrite.
 ※※
 
@@ -81,6 +82,7 @@ Step 2 — confirm. depends_on=[find]. Manual gate: human approves rename + rewr
 
 §confirm§
 depends_on = ["find"]
+trigger_rule = "all_success"
 wait.prompt = "Rename {{name}} -> {{new-name}} in {{dir}} and rewrite `skyway run {{name}}` references? Approve to apply."
 wait.channel = "manual"
 wait.timeout = "1h"
@@ -88,21 +90,23 @@ ui = "ui/confirm"
 §§
 
 ※apply※
-Step 3 — apply. depends_on=[confirm]. git mv file, fix name= field, text-replace `skyway run <old>` -> `skyway run <new>` across dir; uses sed.
+Step 3 — apply. depends_on=[confirm]. Re-checks everything find refused, git mv file, fix name= field, replace `skyway run <old>` -> `skyway run <new>` (whole name) across dir; uses sed.
 ※※
 
 §apply§
 depends_on = ["confirm"]
+trigger_rule = "all_success"
 bash_file = "./scripts/apply.sh"
 ui = "ui/apply"
 §§
 
 ※verify※
-Step 4 — verify. depends_on=[apply]. Lint renamed file (catches name<->filename mismatch); warn on leftover `skyway run <old>` refs.
+Step 4 — verify. depends_on=[apply]. Fail if the old file is still there, lint the renamed file, fail if its meta name differs from the filename; warn on other references to the old name.
 ※※
 
 §verify§
 depends_on = ["apply"]
+trigger_rule = "all_success"
 bash_file = "./scripts/verify.sh"
 ui = "ui/verify"
 §§

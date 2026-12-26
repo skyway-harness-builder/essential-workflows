@@ -2,9 +2,10 @@
 # audit-sky-secrets
 
 Manually-run workflow that scans every `.sky` in a directory for **secret-shaped**
-environment-variable references inside `bash`/`http` lines that are NOT declared in
-that workflow's `secrets = [...]` array, and reports the undeclared ones. Pure bash,
-no LLM tokens. Exits non-zero if any undeclared secret-shaped reference is found.
+environment-variable references in `bash`, `http`, `loop` and `mcp_servers` values and in
+`bash_file` scripts that are NOT declared in that workflow's `secrets = [...]` array, and reports the undeclared ones. Pure bash,
+no LLM tokens. Exits non-zero if any undeclared secret-shaped reference is found, if a
+file or folder cannot be read, or if the directory holds no `.sky` file.
 
 Why secret-shaped: a `.sky` bash node is full of ordinary shell locals (`f`, `tmp`,
 `N`). Flagging all of them is noise. This targets the real risk — names that look like
@@ -17,12 +18,16 @@ A name is "secret-shaped" if it contains an underscore (e.g. `DATABASE_URL`,
   (manual run: --var dir)
        │
        ▼
-   ┌────────┐  per file: secret-shaped env refs in bash/http  ▶  minus secrets[]
+   ┌────────┐  per file: secret-shaped env refs in values + bash_file  ▶  minus secrets[]
    │  scan  │  exit 1 if any file has an undeclared one
    └────────┘
 
 Heuristic, not a parser — treat output as "review these". Silence a real one by
 declaring it in `secrets = [...]`.
+
+Reads `dir/*.sky` and `dir/*/workflow.sky`. Not seen: `printenv NAME`, names with
+neither underscore nor keyword (`GHPAT`), `script` nodes, scripts outside the workflow
+folder, deeper `.sky` files. The last three are counted on a `NOT checked` line.
 
 Run it (state which directory to scan with --var dir):
 
@@ -33,16 +38,16 @@ Run it (state which directory to scan with --var dir):
 
 ⊕meta⊕
 name = "audit-sky-secrets"
-description = "Scan every .sky for secret-shaped $ENV refs in bash/http not declared in secrets[], report the undeclared ones, exit non-zero on any. Pure bash. Fire via: skyway run audit-sky-secrets --var dir=<path>"
+description = "Scan every .sky for secret-shaped $ENV refs in node values and bash_file scripts not declared in secrets[], report the undeclared ones, exit non-zero on any. Pure bash. Fire via: skyway run audit-sky-secrets --var dir=<path>"
 trigger.manual = true
 output_style = "terse"
 ui = "ui/workflow"
 ⊕⊕
 
 ※scan※
-Scans every .sky file for secret-shaped env-var references in bash/http lines not declared in secrets[].
+Scans each workflow for secret-shaped env-var references (inline values and bash_file scripts) not declared in secrets[].
 depends_on: none (manual trigger); no trigger_rule; no chain_from; no when.
-Exits non-zero if any undeclared secret-shaped reference found.
+Exits non-zero on an undeclared reference, an unreadable file or folder, or if nothing was scanned.
 ※※
 
 §scan§

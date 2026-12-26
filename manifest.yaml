@@ -193,7 +193,7 @@ entries:
   - kind: workflow
     name: audit-sky-secrets
     path: workflows/audit/audit-sky-secrets/workflow.sky
-    description: "Scan every .sky for secret-shaped $ENV refs in bash/http not declared in secrets[], report the undeclared ones, exit non-zero on any. Pure bash. Fire via: skyway run audit-sky-secrets --var dir=<path>"
+    description: "Scan every .sky for secret-shaped $ENV refs in node values and bash_file scripts not declared in secrets[], report the undeclared ones, exit non-zero on any. Pure bash. Fire via: skyway run audit-sky-secrets --var dir=<path>"
     tags: [meta, audit, secrets, security, manual]
     store: audit
     plugin: audit
