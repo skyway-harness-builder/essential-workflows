@@ -384,7 +384,7 @@ entries:
   - kind: workflow
     name: draft-release-notes
     path: workflows/utilities/draft-release-notes/workflow.sky
-    description: "On GitHub release.published (or manually with --var tag=<tag>), collect commits since the previous published tag and draft grouped release notes plus the exact gh release edit command to apply them. Propose-only. Fire via webhook or: skyway run draft-release-notes --var tag=<tag>"
+    description: "On GitHub release.published (or manually with --var tag=<tag>), collect commits since the previous published tag and draft grouped release notes plus how to apply them. Propose-only. Fire via webhook or: skyway run draft-release-notes --var tag=<tag>"
     tags: [github, release, notes, docs, webhook]
     store: utilities
     plugin: utilities

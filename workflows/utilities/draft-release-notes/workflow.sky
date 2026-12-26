@@ -1,6 +1,6 @@
 ⊕meta⊕
 name = "draft-release-notes"
-description = "When a GitHub release is published (or manually via --var tag=<tag>), collect the commits since the previous release and draft grouped release notes plus the exact gh command to apply them. Propose-only: nothing is written to GitHub."
+description = "When a GitHub release is published (or manually via --var tag=<tag>), collect the commits since the previous release and draft grouped release notes plus how to apply them. Propose-only: nothing is written to GitHub."
 trigger.github.events = ["release.published"]
 output_style = "terse"
 max_budget_usd = 1.5
@@ -16,7 +16,7 @@ bash_file = "./scripts/collect.sh"
 §§
 
 ※draft※
-Sonnet node. Turns the collected commit data into grouped human release notes and prints them with the ready-to-run apply command. depends_on=["collect"]; reads $collect.output. Propose-only by design.
+Sonnet node. Turns the collected commit data into grouped human release notes and prints them with how to apply them. depends_on=["collect"]; reads $collect.output. Propose-only by design.
 ※※
 
 §draft§
@@ -36,6 +36,8 @@ Rules: group bullets under Features / Fixes / Other, omitting empty groups; one 
 
 If the block has a line starting with `[... release body cut:`, you have only part of the current body and replacing it would delete the rest. Then section 1 holds only the new "## What changed" section, and section 2 says to paste it below the existing notes by hand, with no `gh release edit` command.
 
+If the block has a line starting with `[... commit list cut:`, some changes are missing: skip the partial lines around it and say in one line under the notes that the commit list was cut.
+
 Output exactly two sections:
 1. The complete proposed notes in one fenced markdown block.
 2. The apply instruction on two lines: save section 1 to notes.md, then run
@@ -50,7 +52,7 @@ DAG:
   collect ──> draft
 
   collect  bash: resolve repo + tag, previous published tag, current body, commit list (gh api)
-  draft    claude(sonnet): grouped notes + the exact `gh release edit` apply command
+  draft    claude(sonnet): grouped notes + how to apply them
 
 Trigger:
   github release.published — fires when a release is published on a repo whose
@@ -63,7 +65,8 @@ Manual run:
 
 Notes:
   - Propose-only: the draft is printed, never written back. Apply by running the
-    emitted `gh release edit` command yourself.
+    emitted `gh release edit` command yourself. If the current body was too long to
+    include, no command is given: paste the new section in by hand.
   - Requires an authenticated `gh` CLI on the daemon host.
   - Commit range comes from `repos/{repo}/compare/{prev}...{tag}`; first release
     (no previous tag) falls back to the last 50 commits at the tag.

@@ -132,7 +132,7 @@ Deterministic utilities: invoke targets for orchestration, plus GitHub release a
 |------|-------------|
 | `send-email` | Send one transactional email via the skyway daemon mail endpoint. Invoke from orchestration or run manually. `--var to=<addr> --var subject=<subj> --var content=<body> [--var html=<html>]` |
 | `post-slack` | Post a plain-text Slack message via an incoming webhook URL in a named env var. Invoke from orchestration or run manually. `--var webhook_env_name=SLACK_WEBHOOK_URL --var text=<message>` |
-| `draft-release-notes` | On `release.published` (or manually), collect commits since the previous tag and draft grouped release notes plus the exact apply command — propose-only. `--var tag=<tag>` |
+| `draft-release-notes` | On `release.published` (or manually), collect commits since the previous tag and draft grouped release notes plus how to apply them — propose-only. `--var tag=<tag>` |
 
 ## Skills
 
