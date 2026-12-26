@@ -1,15 +1,32 @@
 #!/bin/bash
 set -euo pipefail
-U_OLD=$(printf '%s' "$SKY_OLD" | tr 'a-z-' 'A-Z_')
-U_NEW=$(printf '%s' "$SKY_NEW" | tr 'a-z-' 'A-Z_')
-PAT="\{\{$SKY_OLD\}\}|\\\$SKY_$U_OLD([^A-Za-z0-9_]|\$)|§$SKY_OLD§|∆$SKY_OLD∆|\"$SKY_OLD\""
-touched=0
+# Checked again here: the gate can stay open for an hour after find ran.
+for n in "$SKY_NAME" "$SKY_NEW_NAME"; do
+  case "$n" in
+    '' | -* | *[!A-Za-z0-9_-]*) echo "[rename] invalid name '$n': use letters, digits, - and _ (no leading -)"; exit 1 ;;
+  esac
+done
+OLD="$SKY_DIR/$SKY_NAME.sky"
+NEW="$SKY_DIR/$SKY_NEW_NAME.sky"
+if [ ! -f "$OLD" ]; then echo "[rename] no workflow at $OLD"; exit 1; fi
+if [ -e "$NEW" ]; then echo "[rename] target already exists: $NEW"; exit 1; fi
+
+tmp=""
+trap 'rm -f "$tmp"' EXIT
+rewrite() { # <sed -E expression> <file>, keeping the file mode
+  tmp=$(mktemp "$SKY_DIR/.rename.XXXXXX")
+  cp -p "$2" "$tmp"
+  sed -E "$1" "$2" > "$tmp"
+  mv "$tmp" "$2"
+}
+
+git mv "$OLD" "$NEW" 2>/dev/null || mv "$OLD" "$NEW"
+rewrite "s/^name = \"$SKY_NAME\"/name = \"$SKY_NEW_NAME\"/" "$NEW"
+# The name must end there, so a longer name that starts with it is left alone.
+ref="skyway run $SKY_NAME(\$|[^A-Za-z0-9_-])"
 for f in "$SKY_DIR"/*.sky; do
   [ -e "$f" ] || continue
-  if ! grep -qE "$PAT" "$f" 2>/dev/null; then continue; fi
-  sed "s/{{$SKY_OLD}}/{{$SKY_NEW}}/g; s/\$SKY_$U_OLD\([^A-Za-z0-9_]\)/\$SKY_$U_NEW\1/g; s/\$SKY_$U_OLD\$/\$SKY_$U_NEW/g; s/§$SKY_OLD§/§$SKY_NEW§/g; s/∆$SKY_OLD∆/∆$SKY_NEW∆/g; s/\"$SKY_OLD\"/\"$SKY_NEW\"/g" "$f" > "$f.tmp" && mv "$f.tmp" "$f"
-  touched=$((touched+1))
-  echo "[codemod] rewrote $(basename "$f")"
+  grep -qE "$ref" "$f" || continue
+  rewrite "s/$ref/skyway run $SKY_NEW_NAME\\1/g" "$f"
 done
-echo "$touched" > /tmp/codemod-sky-var.touched
-echo "[codemod] applied $SKY_OLD -> $SKY_NEW in $touched file(s)"
+echo "[rename] applied $SKY_NAME -> $SKY_NEW_NAME"

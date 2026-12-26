@@ -47,7 +47,7 @@ ui = "ui/workflow"
 ⊕⊕
 
 ※find※
-Locate workflow by name; exit non-zero if not found, halting the run.
+Locate workflow by name; exit non-zero if not found or if the name holds a /, halting the run.
 No dependencies. Resolves {{dir}}/{{name}}.sky.
 ※※
 

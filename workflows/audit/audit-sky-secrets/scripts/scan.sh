@@ -1,21 +1,22 @@
 #!/bin/bash
 set -euo pipefail
-DIR="$SKY_DIR"
-if [ -z "$DIR" ]; then echo 'ERROR: --var dir is required' >&2; exit 2; fi
-if [ ! -d "$DIR" ]; then echo "ERROR: not a directory: $DIR" >&2; exit 2; fi
-FAIL_COUNT=0
-TOTAL=0
+DIR="${SKY_DIR:-}"
+if [ ! -d "$DIR" ]; then echo "[secrets] no such dir: $DIR"; exit 1; fi
+rc=0
+total=0
 for f in "$DIR"/*.sky; do
   [ -e "$f" ] || continue
-  TOTAL=$((TOTAL + 1))
-  if ! OUT=$(skyway lint "$f" 2>&1); then
-    FAIL_COUNT=$((FAIL_COUNT + 1))
-    echo "FAIL: $f"
-    printf '%s\n' "$OUT" | grep -E 'SKY-WF-[0-9]+' || printf '%s\n' "$OUT"
-  fi
+  total=$((total + 1))
+  declared=$(grep -oE 'secrets[[:space:]]*=[[:space:]]*\[[^]]*\]' "$f" | grep -oE '"[A-Za-z_][A-Za-z0-9_]*"' | tr -d '"' | sort -u || true)
+  used=$(grep -E '^(bash|http)' "$f" | grep -oE '[$][{]?[A-Za-z_][A-Za-z0-9_]*' | tr -d '{$' | sort -u | grep -vE '^SKY_' || true)
+  flagged=""
+  for u in $used; do
+    printf '%s' "$u" | grep -qE '_' || printf '%s' "$u" | grep -qiE 'token|secret|password|passwd|apikey|credential' || continue
+    printf '%s\n' "$declared" | grep -qx "$u" && continue
+    flagged="$flagged $u"
+  done
+  if [ -n "$flagged" ]; then echo "FAIL  $(basename "$f"):$flagged"; rc=1; fi
 done
-if [ "$TOTAL" -eq 0 ]; then echo "ERROR: no .sky files found in $DIR" >&2; exit 2; fi
-echo "---"
-echo "scanned=$TOTAL failing=$FAIL_COUNT"
-if [ "$FAIL_COUNT" -gt 0 ]; then exit 1; fi
-exit 0
+if [ "$total" -eq 0 ]; then echo "[secrets] no .sky files in $DIR, nothing was scanned"; exit 1; fi
+if [ "$rc" -eq 0 ]; then echo "[secrets] no undeclared secret-shaped env reads found"; else echo "[secrets] undeclared secret-shaped env refs; declare real ones in secrets = [...]"; fi
+exit "$rc"

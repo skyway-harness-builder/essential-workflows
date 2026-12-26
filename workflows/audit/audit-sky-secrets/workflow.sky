@@ -4,7 +4,8 @@
 Manually-run workflow that scans every `.sky` in a directory for **secret-shaped**
 environment-variable references inside `bash`/`http` lines that are NOT declared in
 that workflow's `secrets = [...]` array, and reports the undeclared ones. Pure bash,
-no LLM tokens. Exits non-zero if any undeclared secret-shaped reference is found.
+no LLM tokens. Exits non-zero if any undeclared secret-shaped reference is found, or if
+the directory holds no `.sky` file.
 
 Why secret-shaped: a `.sky` bash node is full of ordinary shell locals (`f`, `tmp`,
 `N`). Flagging all of them is noise. This targets the real risk — names that look like
@@ -42,7 +43,7 @@ ui = "ui/workflow"
 ※scan※
 Scans every .sky file for secret-shaped env-var references in bash/http lines not declared in secrets[].
 depends_on: none (manual trigger); no trigger_rule; no chain_from; no when.
-Exits non-zero if any undeclared secret-shaped reference found.
+Exits non-zero if any undeclared secret-shaped reference found, or if nothing was scanned.
 ※※
 
 §scan§

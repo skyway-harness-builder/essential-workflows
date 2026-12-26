@@ -1,27 +1,13 @@
 #!/bin/bash
 set -euo pipefail
-DIR="$SKY_DIR"
-NAME="$SKY_NAME"
-MODE="${SKY_MODE:-archive}"
-if [ "$MODE" != "archive" ] && [ "$MODE" != "restore" ]; then
-  echo "ERROR: mode must be 'archive' or 'restore', got '$MODE'" >&2
+case "$SKY_NAME" in
+  '' | */*) echo "[delete] invalid name '$SKY_NAME': give a file name inside $SKY_DIR, without /"; exit 1 ;;
+esac
+F="$SKY_DIR/$SKY_NAME.sky"
+if [ ! -f "$F" ]; then
+  echo "[delete] no workflow at $F"
+  echo "[delete] available in $SKY_DIR:"
+  ls "$SKY_DIR" 2>/dev/null || true
   exit 1
 fi
-if [ "$MODE" = "restore" ]; then
-  SOURCE="$DIR/_archive/$NAME.sky"
-  DEST="$DIR/$NAME.sky"
-else
-  SOURCE="$DIR/$NAME.sky"
-  DEST="$DIR/_archive/$NAME.sky"
-fi
-if [ ! -f "$SOURCE" ]; then
-  echo "ERROR: source not found: $SOURCE" >&2
-  exit 1
-fi
-if [ -e "$DEST" ]; then
-  echo "ERROR: destination already exists: $DEST" >&2
-  exit 1
-fi
-echo "mode=$MODE"
-echo "source=$SOURCE"
-echo "dest=$DEST"
+echo "[delete] found $F"
