@@ -14,7 +14,20 @@ for f in "$DIR"/*.sky; do
   claude_nodes=$prompt_blocks
   if [ "$model_nodes" -gt "$claude_nodes" ]; then claude_nodes=$model_nodes; fi
   if grep -qE '^[[:space:]]*max_budget_usd[[:space:]]*=' "$f"; then has_cap=yes; else has_cap=no; fi
-  models=$(grep -hoE 'model[[:space:]]*=[[:space:]]*"(haiku|sonnet|opus)"' "$f" | sed -E 's/.*"(haiku|sonnet|opus)"/\1/' | sort -u | paste -sd, - || true)
+  # Model families per node. A full ID counts as its family; a prompt node without `model` runs on sonnet.
+  models=$(awk '
+    body != "" { if ($0 == body) body = ""; next }
+    /^∆[A-Za-z0-9_-]+∆$/ { id = $0; gsub(/∆/, "", id); prompt[id] = 1; body = "∆∆"; next }
+    /^※.*※$/ { body = "※※"; next }
+    /^§§$/ { node = ""; next }
+    /^§[A-Za-z0-9_-]+§$/ { node = $0; gsub(/§/, "", node); next }
+    node != "" && /^[[:space:]]*script[[:space:]]*=/ { other[node] = 1 }
+    node != "" && /^[[:space:]]*model[[:space:]]*=/ {
+      other[node] = 1
+      if (match($0, /haiku|sonnet|opus|fable/)) print substr($0, RSTART, RLENGTH)
+    }
+    END { for (id in prompt) if (!(id in other)) print "sonnet" }
+  ' "$f" | sort -u | paste -sd, -)
   [ -n "$models" ] || models=none
   printf '%s\t%s\t%s\t%s\n' "$name" "$claude_nodes" "$has_cap" "$models"
 done

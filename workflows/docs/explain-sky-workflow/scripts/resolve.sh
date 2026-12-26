@@ -8,5 +8,3 @@ if [ ! -f "$F" ]; then
   exit 1
 fi
 echo "resolved: $F"
-echo "--- skyway describe (best-effort) ---"
-skyway describe "$F" 2>/dev/null || echo "(skyway describe unavailable; explain will read the file directly)"
