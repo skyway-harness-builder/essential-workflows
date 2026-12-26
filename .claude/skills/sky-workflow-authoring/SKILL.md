@@ -163,10 +163,10 @@ Set **exactly one**. With no trigger block, the workflow is **manual** — run v
 | Trigger | Keys |
 |---------|------|
 | Manual | (no trigger block) — `skyway run <name> --var k=v` |
-| GitHub | `trigger.github.events = ["issues","pull_request","issue_comment","check_run.completed"]`; `trigger.github.label = "..."`; `trigger.github.fork_policy = "trusted-only"` (default `"deny"`; also `"allow"`); `trigger.github.trusted_authors = ["octocat"]` (used with `"trusted-only"`); `trigger.github.check_run = {"conclusion":"failure","name":"CI"}` (requires `check_run.completed` in events — SKY-WF-094; bad conclusion → SKY-WF-093) |
+| GitHub | `trigger.github.events = ["issues.opened","pull_request.opened","issue_comment.created","check_run.completed"]` (names are `<event>.<action>`, matched exactly; an event without an action, such as `push`, uses the bare name); `trigger.github.label = "..."`; `trigger.github.fork_policy = "trusted-only"` (default `"deny"`; also `"allow"`); `trigger.github.trusted_authors = ["octocat"]` (used with `"trusted-only"`); `trigger.github.check_run = {"conclusion":"failure","name":"CI"}` (requires `check_run.completed` in events — SKY-WF-094; bad conclusion → SKY-WF-093) |
 | Sky event | `trigger.sky_event.event = "deploy.completed"` — exact name emitted by another workflow's `emit` |
 | Schedule | `trigger.schedule.cron = "0 3 * * *"` (required, standard 5-field `min hour dom mon dow`); `trigger.schedule.timezone = "Europe/Brussels"` (optional IANA name, defaults UTC). Missing cron → SKY-WF-096; bad expr → SKY-WF-097; bad timezone → SKY-WF-098. The daemon must be running for schedules to fire. |
-| Sentry / Linear / Jira | `trigger.sentry.events = ["issue.created"]`; `trigger.linear` and `trigger.jira` take the same `events` key. Generic event-list triggers (empty list → SKY-WF-095) |
+| Sentry / Linear / Jira | `trigger.sentry.events = ["issue.created"]`, `trigger.linear.events = ["Issue.create"]`, `trigger.jira.events = ["jira:issue_created"]`: generic event-list triggers, names matched exactly (empty list → SKY-WF-095) |
 
 **Schedule timezone & DST.** Schedule times resolve against an explicit IANA timezone — never the host's OS-local zone. Resolution order: `trigger.schedule.timezone` → the daemon's `SKY_SCHEDULE_TIMEZONE` config default → `UTC`. Because resolution uses IANA names, DST is handled by wall-clock: `0 3 * * *` fires at **03:00 local in both winter and summer** (the UTC offset shifts, the hour does not). At a spring-forward gap the run advances to the next valid time; at a fall-back overlap it fires once. Use a region name like `Europe/Brussels`, not a fixed offset or `Local` (rejected by SKY-WF-098). Note: `trigger.cron` (top-level) is **not** a trigger — the key is `trigger.schedule.cron`.
 
@@ -174,7 +174,7 @@ Set **exactly one**. With no trigger block, the workflow is **manual** — run v
 
 | Key | Type | Notes |
 |-----|------|-------|
-| `depends_on` | []string | Node IDs this node waits for. Their output is `$<id>.output` in prompt/http/eval and `$SKY_OUTPUT_<ID>` in bash/script. Unknown ref → SKY-WF-021. |
+| `depends_on` | []string | Node IDs this node waits for. Their output is `$<id>.output` in prompt/http/eval, `invoke.vars` values and `spawn` worker prompts, and `$SKY_OUTPUT_<ID>` in bash/script. Unknown ref → SKY-WF-021. |
 | `when` | string | Condition; node skipped if false. See grammar below. |
 | `model` | string | Alias `sonnet` (default if omitted), `opus`, `haiku` or `fable`, which Claude Code resolves to the newest model in that family, or a full ID such as `claude-sonnet-5-5` to pin one (`fable` and full IDs need a skyway built with workflow-lint v1.9.0+). Not required — runtime defaults to sonnet. |
 | `effort` | string | Claude effort level, e.g. `"max"` (extended thinking). |
@@ -256,7 +256,7 @@ Exactly one execution kind per node (more than one → SKY-WF-024; none → SKY-
                      done
 ```
 
-- **Edge** = `depends_on`. Upstream output reaches a prompt/http/eval node as `$<id>.output` and a bash/script node as `$SKY_OUTPUT_<ID>`.
+- **Edge** = `depends_on`. Upstream output reaches prompt/http/eval nodes, `invoke.vars` values and `spawn` worker prompts as `$<id>.output`, and bash/script nodes as `$SKY_OUTPUT_<ID>`.
 - **Parallel** = sibling nodes sharing a dependency; `trigger_rule` decides when the join fires (`all_done` default, `one_success`, …).
 - **Session reuse** = `chain_from` (solid intent, not a new edge — must also be in `depends_on`).
 - **Loop** = `⟲`, a modifier on the body kind.
@@ -273,11 +273,11 @@ Choose whatever a human grasps fastest, and optimize the diagram for that human 
 
 ## Templates & Variables
 
-`{{var}}` expansion runs in **prompts, http `url`/`body` and eval `source`** — **not** in `bash`, `script`, or `loop.until.bash` (use `$SKY_*` env vars there). A `foreach` node's body follows the same rule: `{{item}}`/`{{item_index}}`/`{{item_total}}` reach only the prompt/template channel; a bash/script body must read `$SKY_ITEM`/`$SKY_ITEM_INDEX`/`$SKY_ITEM_TOTAL` instead.
+`{{var}}` expansion runs in **prompts, http `url`/`body`, eval `source`, `invoke.vars` values and `spawn` worker prompts** — **not** in `bash`, `script`, or `loop.until.bash` (use `$SKY_*` env vars there). A `foreach` node's body follows the same rule: `{{item}}`/`{{item_index}}`/`{{item_total}}` reach only the prompt/template channel; a bash/script body must read `$SKY_ITEM`/`$SKY_ITEM_INDEX`/`$SKY_ITEM_TOTAL` instead.
 
 | Surface | Reference |
 |---------|-----------|
-| `∆` prompt, http `url`·`body`, eval `source` | `{{issue.title}}`, `{{repo.full_name}}`, `{{name}}` and other `--var` keys; `$<id>.output`, `$<id>.output.field` |
+| `∆` prompt, http `url`·`body`, eval `source`, `invoke.vars` values, `spawn` worker prompts | `{{issue.title}}`, `{{repo.full_name}}`, `{{name}}` and other `--var` keys; `$<id>.output`, `$<id>.output.field` |
 | `bash` / `loop.until.bash` / `script` | `"$SKY_ISSUE_NUMBER"`, `"$SKY_OUTPUT_<ID>"`, `"$SKY_<UPPER_KEY>"`; in script: `process.env.SKY_OUTPUT_<ID>` |
 | `foreach` prompt/command body | `{{item}}`, `{{item_index}}` (0-based), `{{item_total}}` |
 | `foreach` bash/script body | `"$SKY_ITEM"`, `"$SKY_ITEM_INDEX"`, `"$SKY_ITEM_TOTAL"` |
@@ -353,7 +353,7 @@ Write the workflow file entirely in **English** — `name`, every config key, al
 | 102 | `※<id>※` doc block names a nonexistent node id (warning, non-blocking) |
 | 103 | an extensionless `ui` path resolves to no markdown files (warning), at workflow level in `⊕meta⊕` or on a node: create the missing file(s) or remove the key. A `.md` path is not checked |
 | 104–107 | foreach: `items` missing/empty/not strings (or literal array over 100) / body not exactly one of prompt·command·bash·bash_file·script (or combined with `loop` or another incompatible modifier) / `max_concurrency` out of 0–32 / `chain_from` set on or targeting a foreach node |
-| 108–110 | params: `{{var}}` neither declared in `params` nor trigger/system data (warning) / `invoke.vars` misses a required target param or names an undeclared one / `invoke.vars` value does not match the param's type or enum (a `{{var}}` or `$SKY_OUTPUT_*` reference fails for number, boolean and enum). 067, 109 and 110 are reported by `skyway lint --scope all`, not when linting one file |
+| 108–110 | params: `{{var}}` neither declared in `params` nor trigger/system data (warning) / `invoke.vars` misses a required target param or names an undeclared one / `invoke.vars` value does not match the param's type or enum (a `{{var}}` or `$<id>.output` reference fails for number, boolean and enum). 067, 109 and 110 are reported by `skyway lint --scope all`, not when linting one file |
 | 111–112 | bash, warnings: `curl` without `--fail`/`-f` / `curl` without `--max-time`/`-m` |
 | 113 | `retry` on a sink-like node of any kind (send, post, create, …) (warning) |
 | 114 | bash body is essentially one `curl` call (info): use an `http` node |

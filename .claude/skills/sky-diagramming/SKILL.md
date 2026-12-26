@@ -94,7 +94,7 @@ Inside `⊕meta⊕` and `§<id>§`, each setting is one line, `key = value`. **A
                      done
 ```
 
-- **Edge** = `depends_on`. Upstream output reaches a prompt/http/eval node as `$<id>.output` and a bash/script node as `$SKY_OUTPUT_<ID>`.
+- **Edge** = `depends_on`. Upstream output reaches prompt/http/eval nodes, `invoke.vars` values and `spawn` worker prompts as `$<id>.output`, and bash/script nodes as `$SKY_OUTPUT_<ID>`.
 - **Parallel** = sibling nodes sharing a dependency; `trigger_rule` decides when the join fires (`all_done` default, `one_success`, …).
 - **Session reuse** = `chain_from` (solid intent, not a new edge — must also be in `depends_on`).
 - **Loop** = `⟲`, a modifier on the body kind.
