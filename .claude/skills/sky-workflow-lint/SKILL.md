@@ -69,5 +69,5 @@ tags: [skylence, sky, workflow, lint, errors]
 3. Every `chain_from` is in `depends_on` and targets a prompt/command node; every `when` RHS is quoted.
 4. No `{{var}}` in bash/script/loop bodies; all `$SKY_*` shell-quoted; every `${env:NAME}` declared in `secrets`.
 5. If `ui` is set in `⊕meta⊕` or on any node, the referenced markdown file(s) exist relative to the `.sky` file. SKY-WF-103 warns only for the extensionless form, so check a `.md` path yourself. Their frontmatter must be valid YAML: quote any value that contains a colon followed by a space (`long_description: "Checks the data: …"`), or skyway ignores the frontmatter and lint fails with SKY-WF-118. Workflow-level `ui` in `⊕meta⊕` additionally supports a `changelog` list (`version`, `date`, `note`) in its frontmatter.
-6. Every node with `depends_on` sets `trigger_rule`; a gate, every node below it and every node with an outside or destructive effect use `all_success` (`one_failure` for a repair step).
+6. Every node with `depends_on` sets `trigger_rule`; a gate, every node below it and every node with an outside or destructive effect use `all_success` (`one_failure` for a repair step, `one_success` only where branches that exclude each other meet).
 7. `skyway lint` passes clean.

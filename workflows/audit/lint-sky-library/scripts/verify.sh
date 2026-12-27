@@ -1,6 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 DIR="$SKY_DIR"
+if [ ! -d "$DIR" ]; then echo "ERROR: not a directory: $DIR" >&2; exit 2; fi
 FAIL=0
 for f in "$DIR"/*.sky; do
   [ -e "$f" ] || continue

@@ -104,7 +104,7 @@ Waits for: lint all_success. A failing dry-run never fails the run.
 ※※
 
 ※dryrun※
-Best-effort dry-run via skyway run <name> --dry-run; swallows failures so a half-valid draft still surfaces output. depends_on=["lint"], trigger_rule=all_success.
+Best-effort dry-run via skyway run <name> --dry-run; swallows failures so a failing dry-run does not fail the run. depends_on=["lint"], trigger_rule=all_success.
 ※※
 §dryrun§
 bash_file = "./scripts/dryrun.sh"
@@ -156,8 +156,8 @@ NOTES
 - author reads the source file at {{source}} with its file tools.
 - lint loops at most 6 times; if still dirty, inspect the file and the last
   lint output by hand.
-- dryrun swallows failures (|| true) so a half-valid draft still surfaces
-  output instead of failing the whole run.
+- dryrun swallows failures (|| true), so a failing dry-run does not fail the
+  run. It runs only when lint succeeded.
 - No destructive flags (no rm -r / rm -rf / rm -f), so no node needs
   safety = "requires_permission".
 ================================================================================

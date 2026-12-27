@@ -182,7 +182,7 @@ Set **exactly one**. With no trigger block, the workflow is **manual** — run v
 | `keep_branch` | bool | Retain the worktree branch after cleanup. |
 | `max_budget_usd` | number | Per-node USD spend cap. |
 | `max_turns` | integer | Max Claude reasoning turns (≥ 1). |
-| `trigger_rule` | string | `all_done` (default: runs after a failed dependency too), `all_success`, `one_success`, `one_failure`. Set it on every node with `depends_on`. Invalid → SKY-WF-032. |
+| `trigger_rule` | string | `all_done` (default: runs after a failed dependency too), `all_success`, `one_success`, `one_failure`. Set it on every node with `depends_on` (`one_success` for the join of exclusive `when` branches). Invalid → SKY-WF-032. |
 | `chain_from` | string | Node ID whose Claude session to resume. Must be in `depends_on` (SKY-WF-042); target must be a prompt/command node (SKY-WF-043); only valid on prompt/command nodes (SKY-WF-041). |
 | `context` | string | `fresh` (reset inherited session) or `shared` (adopt first dep's session). |
 | `skills` | []string | Skill names; each `.claude/skills/<name>/SKILL.md` is injected via `--append-system-prompt`. |
@@ -258,7 +258,7 @@ Exactly one execution kind per node (more than one → SKY-WF-024; none → SKY-
 
 - **Edge** = `depends_on`. Upstream output reaches prompt/http/eval nodes, `invoke.vars` values and `spawn` worker prompts as `$<id>.output`, and bash/script nodes as `$SKY_OUTPUT_<ID>`.
 - **Parallel** = sibling nodes sharing a dependency; `trigger_rule` decides when the join fires (`all_done` default, `one_success`, …).
-- **Failure does not stop the flow by itself.** The default `all_done` runs a node after a dependency failed. A gate (`wait`, `approval`) and every node with an outside or destructive effect (writes, deletes, pushes, sends, creates) needs `trigger_rule = "all_success"`. That holds for every node below a gate, not only the first one. A skipped dependency is not a success either, so `all_success` also skips below a node that was skipped on purpose; keep `all_done` only where the node must run either way, and say why in its `※` comment. The other exception is a repair step that exists to run after a failure, which uses `one_failure`.
+- **Failure does not stop the flow by itself.** The default `all_done` runs a node after a dependency failed. A gate (`wait`, `approval`) and every node with an outside or destructive effect (writes, deletes, pushes, sends, creates) needs `trigger_rule = "all_success"`. That holds for every node below a gate, not only the first one. A skipped dependency is not a success either, so `all_success` also skips below a node that was skipped on purpose. Where exclusive `when` branches meet again, give each branch `all_success` and the join `one_success`, also below a gate: `all_success` would never run the join. `one_success` is only right when the branches exclude each other, because after parallel dependencies it runs even when one of them failed. Keep `all_done` only where the node must run either way, and say why in its `※` comment. The other exception is a repair step that exists to run after a failure, which uses `one_failure`.
 - **Session reuse** = `chain_from` (solid intent, not a new edge — must also be in `depends_on`).
 - **Loop** = `⟲`, a modifier on the body kind.
 - **Fan-out to workers** inside one node = `spawn` / `council` (not separate DAG nodes).
@@ -305,7 +305,7 @@ Write the workflow file entirely in **English** — `name`, every config key, al
 - **Lint before done:** `skyway lint <dir>/<file>.sky` must pass. Errors are blocking.
 - **`name` matches the filename** (kebab-case).
 - **Exactly one trigger** (or none = manual).
-- **Set `trigger_rule` on every node with `depends_on`.** `all_success` on a gate, on every node below a gate and on every node with an outside or destructive effect (a repair step meant to run after a failure uses `one_failure`).
+- **Set `trigger_rule` on every node with `depends_on`.** `all_success` on a gate, on every node below a gate and on every node with an outside or destructive effect (a repair step meant to run after a failure uses `one_failure`; the join of exclusive `when` branches uses `one_success`, which is only right when the branches exclude each other).
 - **Quote the RHS of every `when`:** `when = "$x.output == 'value'"`.
 - **`chain_from` must appear in `depends_on`** (SKY-WF-042) and target a prompt/command node (SKY-WF-043).
 - **Shell-quote every `$SKY_*` in bash:** `"$SKY_ISSUE_NUMBER"`, never bare.
@@ -387,5 +387,5 @@ Write the workflow file entirely in **English** — `name`, every config key, al
 3. Every `chain_from` is in `depends_on` and targets a prompt/command node; every `when` RHS is quoted.
 4. No `{{var}}` in bash/script/loop bodies; all `$SKY_*` shell-quoted; every `${env:NAME}` declared in `secrets`.
 5. If `ui` is set in `⊕meta⊕` or on any node, the referenced markdown file(s) exist relative to the `.sky` file. SKY-WF-103 warns only for the extensionless form, so check a `.md` path yourself. Their frontmatter must be valid YAML: quote any value that contains a colon followed by a space (`long_description: "Checks the data: …"`), or skyway ignores the frontmatter and lint fails with SKY-WF-118. Workflow-level `ui` in `⊕meta⊕` additionally supports a `changelog` list (`version`, `date`, `note`) in its frontmatter.
-6. Every node with `depends_on` sets `trigger_rule`; a gate, every node below it and every node with an outside or destructive effect use `all_success` (`one_failure` for a repair step).
+6. Every node with `depends_on` sets `trigger_rule`; a gate, every node below it and every node with an outside or destructive effect use `all_success` (`one_failure` for a repair step, `one_success` only where branches that exclude each other meet).
 7. `skyway lint` passes clean.
