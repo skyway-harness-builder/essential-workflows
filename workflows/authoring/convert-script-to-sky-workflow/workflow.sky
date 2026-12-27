@@ -100,15 +100,16 @@ Stop when `skyway lint` exits 0. Report the final lint output.
 
 ※dryrun※
 dryrun — Best-effort dry-run: skyway run <name> --dry-run (swallows failures).
-Waits for: lint all_done (implicit). Never fails the run.
+Waits for: lint all_success. A failing dry-run never fails the run.
 ※※
 
 ※dryrun※
-Best-effort dry-run via skyway run <name> --dry-run; swallows failures so a half-valid draft still surfaces output. depends_on=["lint"].
+Best-effort dry-run via skyway run <name> --dry-run; swallows failures so a half-valid draft still surfaces output. depends_on=["lint"], trigger_rule=all_success.
 ※※
 §dryrun§
 bash_file = "./scripts/dryrun.sh"
 depends_on = ["lint"]
+trigger_rule = "all_success"
 ui = "ui/dryrun"
 §§
 

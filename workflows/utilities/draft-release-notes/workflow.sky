@@ -22,6 +22,7 @@ Sonnet node. Turns the collected commit data into grouped human release notes an
 §draft§
 model = "sonnet"
 depends_on = ["collect"]
+trigger_rule = "all_success"
 denied_tools = ["*"]
 §§
 

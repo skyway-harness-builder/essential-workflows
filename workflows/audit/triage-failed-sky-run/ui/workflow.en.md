@@ -4,7 +4,9 @@ long_description: Use this after a skyway run fails and the cause is not obvious
 ---
 Three steps: `fetch` (bash) confirms the .sky file exists and captures `skyway logs <run>` plus the source, `diagnose` (sonnet) identifies the failing node id and concrete root cause, and `propose` (sonnet, resuming the diagnose session via chain_from) outputs a `diff -u` patch and the one-line apply command.
 
-If the failure is environmental (missing run id, daemon down, transient) rather than a source defect, propose says so and skips the diff.
+If `fetch` fails (no such `.sky` file or no run id), the run stops there and no model is called.
+
+If the failure is environmental (unknown run id, daemon down, transient) rather than a source defect, propose says so and skips the diff.
 
 | Variable | Meaning |
 |----------|---------|

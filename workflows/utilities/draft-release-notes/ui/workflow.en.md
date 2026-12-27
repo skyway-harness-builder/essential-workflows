@@ -12,3 +12,4 @@ Two nodes: **collect** (bash, `gh api` — repo, tag, previous tag, current body
 - Trigger: `release.published` webhook; also runs manually via `skyway run draft-release-notes` (optional `--var tag=v1.2.3`).
 - First release (no previous tag) falls back to the last 50 commits at the tag.
 - Requires an authenticated `gh` CLI on the daemon host.
+- If **collect** fails (no repo or no published release), the run stops there and no model is called.

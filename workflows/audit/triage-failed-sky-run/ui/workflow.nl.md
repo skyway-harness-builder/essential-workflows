@@ -4,7 +4,9 @@ long_description: Gebruik dit nadat een skyway-run faalt en de oorzaak niet duid
 ---
 Drie stappen: `fetch` (bash) bevestigt dat het .sky-bestand bestaat en legt `skyway logs <run>` plus de broncode vast, `diagnose` (sonnet) identificeert de falende node-id en de concrete oorzaak, en `propose` (sonnet, hervat de diagnose-sessie via chain_from) levert een `diff -u`-patch en het apply-commando op één regel.
 
-Als de faal omgevingsgebonden is (ontbrekende run-id, daemon down, tijdelijk) in plaats van een fout in de broncode, zegt propose dat expliciet en slaat de diff over.
+Faalt `fetch` (geen `.sky`-bestand of geen run-id), dan stopt de run daar en wordt er geen model aangeroepen.
+
+Als de faal omgevingsgebonden is (onbekende run-id, daemon down, tijdelijk) in plaats van een fout in de broncode, zegt propose dat expliciet en slaat de diff over.
 
 | Variable | Betekenis |
 |----------|-----------|

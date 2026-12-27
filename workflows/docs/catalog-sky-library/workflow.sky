@@ -62,6 +62,7 @@ Depends on scan. Haiku reads each .sky in {{dir}} and writes {{dir}}/INDEX.md ta
 §index§
 model = "haiku"
 depends_on = ["scan"]
+trigger_rule = "all_success"
 skills = ["sky-workflow-authoring"]
 ui = "ui/index"
 §§
@@ -78,6 +79,7 @@ Depends on index. Bash coverage check: INDEX.md must exist, be non-empty, and li
 
 §verify§
 depends_on = ["index"]
+trigger_rule = "all_success"
 bash_file = "./scripts/verify.sh"
 ui = "ui/verify"
 §§

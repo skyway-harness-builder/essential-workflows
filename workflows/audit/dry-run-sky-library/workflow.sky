@@ -16,22 +16,24 @@ ui = "ui/discover"
 §§
 
 ※dryrun※
-For each row from discover, run `skyway run --dry-run` (tries path first, falls back to cd+name); classify PASS/FAIL/SKIP and capture first diagnostic. depends_on: discover (trigger_rule: all_done).
+For each row from discover, run `skyway run --dry-run` (tries path first, falls back to cd+name); classify PASS/FAIL/SKIP and capture first diagnostic. depends_on: discover (all_success).
 ※※
 
 §dryrun§
 bash_file = "./scripts/dryrun.sh"
 depends_on = ["discover"]
+trigger_rule = "all_success"
 ui = "ui/dryrun"
 §§
 
 ※matrix※
-Render aligned PLAN/WORKFLOW/DIAGNOSTIC table, print summary counts; exits 1 if any workflow FAILed. depends_on: dryrun (trigger_rule: all_done).
+Render aligned PLAN/WORKFLOW/DIAGNOSTIC table, print summary counts; exits 1 if any workflow FAILed. depends_on: dryrun (all_success).
 ※※
 
 §matrix§
 bash_file = "./scripts/matrix.sh"
 depends_on = ["dryrun"]
+trigger_rule = "all_success"
 ui = "ui/matrix"
 §§
 

@@ -68,6 +68,7 @@ depends_on = ["preflight"]; runs after validation succeeds. Fails if repo alread
 
 §create§
 depends_on = ["preflight"]
+trigger_rule = "all_success"
 bash_file = "./scripts/create.sh"
 ui = "ui/create"
 §§
@@ -80,6 +81,7 @@ depends_on = ["create"]; runs after repo creation succeeds.
 
 §setup§
 depends_on = ["create"]
+trigger_rule = "all_success"
 bash_file = "./scripts/setup.sh"
 ui = "ui/setup"
 §§
@@ -91,6 +93,7 @@ depends_on = ["setup"]; runs after setup succeeds. Final output step.
 
 §report§
 depends_on = ["setup"]
+trigger_rule = "all_success"
 bash_file = "./scripts/report.sh"
 ui = "ui/report"
 §§
