@@ -16,7 +16,7 @@ ui = "ui/discover"
 §§
 
 ※dryrun※
-For each row from discover, run `skyway run --dry-run` (tries path first, falls back to cd+name); classify PASS/FAIL/SKIP and capture first diagnostic. depends_on: discover (all_success).
+For each row from discover, run `skyway run <name> --dry-run` from the repo root that holds it; classify PASS/FAIL/SKIP and capture first diagnostic. depends_on: discover (all_success).
 ※※
 
 §dryrun§
@@ -67,21 +67,21 @@ ui = "ui/matrix"
    2  bad input: dir missing / not a directory / no .sky files (discover node).
 
  HONESTY / KNOWN LIMITS
-   - name == filename is ASSUMED. `skyway run "<path>" --dry-run` is tried first;
-     if that build does not accept a path, it falls back to `cd "$dir" && sky
-     run "<name>"` which relies on the workflow's name field matching its
-     filename. Mismatched name fields will mis-resolve.
+   - name == filename is ASSUMED. `skyway run` takes a name, not a path. When dir
+     ends in .sky/workflows, its repo is used; any other dir is linked into a
+     temporary repo, where files under .sky/commands do not resolve. Mismatched
+     name fields will mis-resolve.
    - SKIP ("needs vars it can't supply") is a HEURISTIC: it matches the dry-run
      stderr for phrases like "required var" / "missing var" / "--vars". A
      workflow that fails for an unrelated reason but happens to mention those
      words could be mis-classified as SKIP rather than FAIL, and vice versa.
    - Only the FIRST diagnostic line is shown per workflow; read the full
      dry-run output (`skyway run <wf> --dry-run`) for the complete error.
-   - Override the binary with SKY_CLI=/path/to/sky in the daemon env if `sky`
-     is not on PATH.
+   - Override the binary with SKY_CLI=/path/to/skyway in the daemon env if
+     `skyway` is not on PATH.
 ================================================================================
 
  -- discover: glob "$SKY_DIR"/*.sky, emit one "<name>\t<path>" row per file (exit 2 on bad input).
- -- dryrun: for each row, run `skyway run --dry-run` (path first, cd+name fallback); classify PASS/FAIL/SKIP + capture first diagnostic.
+ -- dryrun: for each row, run `skyway run <name> --dry-run --repo <root>`; classify PASS/FAIL/SKIP + capture first diagnostic.
  -- matrix: render aligned PLAN/WORKFLOW/DIAGNOSTIC table, print summary counts, exit 1 if any FAIL.
 ※※

@@ -1,5 +1,12 @@
 #!/bin/bash
 set -euo pipefail
+export LC_ALL=C
+# Both names go into file paths and a sed expression, so only plain file-name characters pass.
+for n in "${SKY_NAME:-}" "${SKY_NEW_NAME:-}"; do
+  case "$n" in
+    '' | -* | *[!A-Za-z0-9_-]*) echo "[clone] invalid name '$n': use letters, digits, - and _ (no leading -)"; exit 1 ;;
+  esac
+done
 DST="$SKY_DIR/$SKY_NEW_NAME.sky"
 sed "s/^name = \"$SKY_NAME\"/name = \"$SKY_NEW_NAME\"/" "$DST" > "$DST.tmp" && mv "$DST.tmp" "$DST"
 grep -v '^trigger\.' "$DST" > "$DST.tmp" && mv "$DST.tmp" "$DST"

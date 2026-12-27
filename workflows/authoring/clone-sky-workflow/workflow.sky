@@ -69,13 +69,14 @@ ui = "ui/workflow"
 ⊕⊕
 
 ※copy※
-Step 1 — copy. Resolves the source, refuses if it is missing (lists the dir to help) and
-refuses if the destination already exists (never clobber an existing workflow). On success
+Step 1 — copy. Refuses a name that is not letters, digits, - and _. Resolves the source,
+refuses if it is missing (lists the dir to help) and refuses if the destination already
+exists (never clobber an existing workflow). On success
 it plain-copies source -> dest. No mutation of either file's contents yet.
 ※※
 
 ※copy※
-Copies source workflow to dest; exits 1 if source missing (lists dir) or dest exists (never clobbers). No dependencies.
+Copies source workflow to dest; exits 1 on an invalid name, a missing source (lists dir) or an existing dest (never clobbers). No dependencies.
 ※※
 §copy§
 bash_file = "./scripts/copy.sh"
