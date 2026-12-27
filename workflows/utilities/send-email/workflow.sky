@@ -19,10 +19,13 @@ ui = "ui/workflow"
 
 ※send※
 Bash root node. Builds JSON with jq -n and POSTs to the daemon mail endpoint with Bearer auth from EMAIL_API_TOKEN or SKY_MAIL_TOKEN. No retry (sink).
+EMAIL_API_TOKEN is optional and stays out of `secrets`: a run fails before its first node when a
+declared secret is not set, which would break the SKY_MAIL_TOKEN fallback. audit-sky-secrets
+reports the name for this reason.
 ※※
 
 §send§
-bash = ": \"${SKY_TO:?to required}\"; : \"${SKY_SUBJECT:?subject required}\"; : \"${SKY_CONTENT:?content required}\"; token=\"${EMAIL_API_TOKEN:-${SKY_MAIL_TOKEN:?SKY_MAIL_TOKEN not set}}\"; if [ -n \"${SKY_HTML:-}\" ]; then jq -n --arg to \"$SKY_TO\" --arg subject \"$SKY_SUBJECT\" --arg content \"$SKY_CONTENT\" --arg html \"$SKY_HTML\" '{to:$to,subject:$subject,content:$content,html:$html}'; else jq -n --arg to \"$SKY_TO\" --arg subject \"$SKY_SUBJECT\" --arg content \"$SKY_CONTENT\" '{to:$to,subject:$subject,content:$content}'; fi | curl -sS --fail --max-time 30 -X POST -H \"Authorization: Bearer ${token}\" -H 'Content-Type: application/json' -d @- http://127.0.0.1:3090/api/mail/send"
+bash = ": \"${SKY_TO:?to required}\"; : \"${SKY_SUBJECT:?subject required}\"; : \"${SKY_CONTENT:?content required}\"; bearer=\"${EMAIL_API_TOKEN:-${SKY_MAIL_TOKEN:?SKY_MAIL_TOKEN not set}}\"; if [ -n \"${SKY_HTML:-}\" ]; then jq -n --arg to \"$SKY_TO\" --arg subject \"$SKY_SUBJECT\" --arg content \"$SKY_CONTENT\" --arg html \"$SKY_HTML\" '{to:$to,subject:$subject,content:$content,html:$html}'; else jq -n --arg to \"$SKY_TO\" --arg subject \"$SKY_SUBJECT\" --arg content \"$SKY_CONTENT\" '{to:$to,subject:$subject,content:$content}'; fi | curl -sS --fail --max-time 30 -X POST -H \"Authorization: Bearer ${bearer}\" -H 'Content-Type: application/json' -d @- http://127.0.0.1:3090/api/mail/send"
 ui = "ui/send"
 §§
 

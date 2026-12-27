@@ -65,12 +65,14 @@ Re-lint each file you touched after editing. When `skyway lint` exits 0 on every
 
 ※verify※
 depends_on=["fix"]; loop.until.bash exits 0 when all .sky files in $SKY_DIR lint clean; loop.max=6 retries; fails if any file still fails after max attempts.
+trigger_rule=all_done: also runs when fix was skipped (clean scan) or failed; it only lints.
 ※※
 
 §verify§
 depends_on = ["fix"]
+trigger_rule = "all_done"
 bash_file = "./scripts/verify.sh"
-loop.until.bash = "DIR=\"$SKY_DIR\"\nfor f in \"$DIR\"/*.sky; do\n  [ -e \"$f\" ] || continue\n  skyway lint \"$f\" >/dev/null 2>&1 || exit 1\ndone\nexit 0"
+loop.until.bash = "DIR=\"$SKY_DIR\"\n[ -d \"$DIR\" ] || exit 1\nfor f in \"$DIR\"/*.sky; do\n  [ -e \"$f\" ] || continue\n  skyway lint \"$f\" >/dev/null 2>&1 || exit 1\ndone\nexit 0"
 loop.max = 6
 ui = "ui/verify"
 §§

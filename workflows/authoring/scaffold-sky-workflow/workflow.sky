@@ -117,13 +117,14 @@ The `changelog` list supports `version` (required), `date` (optional, ISO 8601),
 
 ※lint※
 Step 2 — lint & fix. Loop node (max 6 passes) that reads {{dir}}/{{name}}/workflow.sky,
-runs skyway lint, and fixes all errors. Edge: depends_on=["author"], trigger_rule=all_done.
+runs skyway lint, and fixes all errors. Edge: depends_on=["author"], trigger_rule=all_success.
 Condition: loop.until.bash exits 0 (clean lint) or loop.max exhausted.
 ※※
 
 §lint§
 model = "sonnet"
 depends_on = ["author"]
+trigger_rule = "all_success"
 skills = ["sky-workflow-authoring"]
 loop.until.bash = "skyway lint \"$SKY_DIR/$SKY_NAME/workflow.sky\""
 loop.max = 6

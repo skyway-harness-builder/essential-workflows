@@ -21,7 +21,8 @@ if [ "$MODE" = "archive" ]; then
   mv "$SOURCE.tmp" "$SOURCE"
 fi
 if command -v git >/dev/null 2>&1 && git -C "$DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  git -C "$DIR" mv "$SOURCE" "$DEST" || mv "$SOURCE" "$DEST"
+  # git -C resolves paths from DIR, so give it paths below DIR.
+  git -C "$DIR" mv -- "${SOURCE#"$DIR"/}" "${DEST#"$DIR"/}" || mv "$SOURCE" "$DEST"
 else
   mv "$SOURCE" "$DEST"
 fi

@@ -79,12 +79,13 @@ Read the file first. Apply only the requested change and preserve everything els
 ∆∆
 
 ※lint※
-Lint updated file and fix errors iteratively. Depends_on: [update]. trigger_rule: all_done (default). Loops until skyway lint passes (max 6 iterations).
+Lint updated file and fix errors iteratively. Depends_on: [update]. trigger_rule: all_success. Loops until skyway lint passes (max 6 iterations).
 ※※
 
 §lint§
 model = "sonnet"
 depends_on = ["update"]
+trigger_rule = "all_success"
 skills = ["sky-workflow-authoring"]
 loop.until.bash = "skyway lint \"$SKY_DIR/$SKY_NAME.sky\""
 loop.max = 6

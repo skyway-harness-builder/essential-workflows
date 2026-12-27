@@ -69,13 +69,15 @@ ui = "ui/workflow"
 ⊕⊕
 
 ※copy※
-Step 1 — copy. Resolves the source, refuses if it is missing (lists the dir to help) and
-refuses if the destination already exists (never clobber an existing workflow). On success
+Step 1 — copy. Refuses a name that is not letters, digits, - and _,
+and a new name that does not start with a letter. Resolves the source,
+refuses if it is missing (lists the dir to help) and refuses if the destination already
+exists (never clobber an existing workflow). On success
 it plain-copies source -> dest. No mutation of either file's contents yet.
 ※※
 
 ※copy※
-Copies source workflow to dest; exits 1 if source missing (lists dir) or dest exists (never clobbers). No dependencies.
+Copies source workflow to dest; exits 1 on an invalid name (the new one must start with a letter), a missing source (lists dir) or an existing dest (never clobbers). No dependencies.
 ※※
 §copy§
 bash_file = "./scripts/copy.sh"
@@ -95,6 +97,7 @@ Rewrites clone dest: retargets meta name to new-name and strips all trigger.* li
 ※※
 §rewrite§
 depends_on = ["copy"]
+trigger_rule = "all_success"
 bash_file = "./scripts/rewrite.sh"
 ui = "ui/rewrite"
 §§
@@ -112,6 +115,7 @@ Lint-fix loop: reads clone, runs skyway lint, fixes SKY-WF-* errors; loop.until.
 §lint§
 model = "sonnet"
 depends_on = ["rewrite"]
+trigger_rule = "all_success"
 skills = ["sky-workflow-authoring"]
 loop.until.bash = "skyway lint \"$SKY_DIR/$SKY_NEW_NAME.sky\""
 loop.max = 6
@@ -132,6 +136,7 @@ Best-effort skyway describe of the finished clone; prints done. depends_on=["lin
 ※※
 §describe§
 depends_on = ["lint"]
+trigger_rule = "all_success"
 bash_file = "./scripts/describe.sh"
 ui = "ui/describe"
 §§
