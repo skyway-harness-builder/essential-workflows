@@ -1,6 +1,6 @@
 apiVersion: skylence.be/v1
-version: 3.1.1
-updated_at: "2026-12-26"
+version: 3.1.2
+updated_at: "2026-12-27"
 
 stores:
   - name: authoring
