@@ -8,11 +8,52 @@ printf '%s\n' "$LISTENS" > /tmp/sky-orphan-listens.path
 printf '%s\n' "$EMITS" > /tmp/sky-orphan-emits.path
 found=0
 for f in "$DIR"/*.sky; do
-  [ -e "$f" ] || continue
+  [ -f "$f" ] || continue
   found=1
-  base="$(basename "$f")"
-  grep -oE 'trigger\\.sky_event\\.event[[:space:]]*=[[:space:]]*"[^"]+"' "$f" | sed -E 's/.*"([^"]+)".*/\\1/' | while IFS= read -r ev; do [ -n "$ev" ] && printf '%s\t%s\n' "$ev" "$base"; done >> "$LISTENS" || true
-  grep -E '(^|[^[:alnum:]_])emit([.[:space:]=]|$)' "$f" | while IFS= read -r line; do ev="$(printf '%s\n' "$line" | sed -E 's/payload[[:space:]]*=.*$//' | grep -oE '"[^"]+"' | tail -1 | tr -d '"')"; [ -n "$ev" ] && printf '%s\t%s\n' "$ev" "$base"; done >> "$EMITS" || true
+  # trigger.sky_event counts only in the meta block and emit only in a node block,
+  # so comment blocks, prompt blocks and # lines never do.
+  # LC_ALL=C reads bytes, so a stray non-UTF-8 byte cannot stop the step.
+  BASE="${f##*/}" LISTENS="$LISTENS" EMITS="$EMITS" LC_ALL=C awk '
+    # The string under a top-level key of a one-line JSON object.
+    function member(s, key,    i, c, depth, str, last, want) {
+      for (i = 1; i <= length(s); i++) {
+        c = substr(s, i, 1)
+        if (c == "\"") {
+          str = ""
+          for (i++; i <= length(s) && (c = substr(s, i, 1)) != "\""; i++) {
+            if (c == "\\") c = substr(s, ++i, 1)
+            str = str c
+          }
+          if (want) return str
+          last = str
+        } else if (c == "{" || c == "[") { depth++; want = 0 }
+        else if (c == "}" || c == "]") depth--
+        else if (c == ":" && depth == 1 && last == key) want = 1
+        else if (c == ",") want = 0
+      }
+      return ""
+    }
+    # An event name written as "name" or inside {...}.
+    function event(v, key) {
+      if (substr(v, 1, 1) == "{") return member(v, key)
+      if (match(v, /^"[^"]*"/)) return substr(v, 2, RLENGTH - 2)
+      return ""
+    }
+    skip != "" { if (index($0, skip) == 1) skip = ""; next }
+    index($0, "※") == 1 { skip = "※※"; next }
+    index($0, "∆") == 1 { skip = "∆∆"; next }
+    index($0, "⊕⊕") == 1 || index($0, "§§") == 1 { block = ""; next }
+    index($0, "⊕meta⊕") == 1 { block = "meta"; next }
+    index($0, "§") == 1 { block = "node"; next }
+    block == "meta" && match($0, /^[ \t]*trigger\.sky_event(\.event)?[ \t]*=[ \t]*/) {
+      ev = event(substr($0, RLENGTH + 1), "event")
+      if (ev != "") print ev "\t" ENVIRON["BASE"] >> (ENVIRON["LISTENS"])
+    }
+    block == "node" && match($0, /^[ \t]*emit(\.name)?[ \t]*=[ \t]*/) {
+      ev = event(substr($0, RLENGTH + 1), "name")
+      if (ev != "") print ev "\t" ENVIRON["BASE"] >> (ENVIRON["EMITS"])
+    }
+  ' < "$f"
 done
 if [ "$found" -eq 0 ]; then printf 'error: no .sky files in %s\n' "$DIR" >&2; exit 2; fi
 printf 'collected: %s listener edge(s), %s emit edge(s)\n' "$(wc -l < "$LISTENS" | tr -d ' ')" "$(wc -l < "$EMITS" | tr -d ' ')"
