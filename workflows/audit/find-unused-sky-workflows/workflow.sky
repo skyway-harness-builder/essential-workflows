@@ -16,21 +16,23 @@ ui = "ui/list"
 §§
 
 ※runs※
-Capture `skyway logs` output; depends_on = ["list"], trigger_rule = all_done (default). Runs after list completes; receives $SKY_OUTPUT_LIST.
+Capture `skyway logs` output; depends_on = ["list"], trigger_rule = all_success. Runs after list succeeds; receives $SKY_OUTPUT_LIST.
 ※※
 
 §runs§
 depends_on = ["list"]
+trigger_rule = "all_success"
 bash_file = "./scripts/runs.sh"
 ui = "ui/runs"
 §§
 
 ※report※
-Cross-reference each file against run history (SEEN-IN-LOGS vs NEVER); depends_on = ["list", "runs"], trigger_rule = all_done (default). Reads $SKY_OUTPUT_LIST and $SKY_OUTPUT_RUNS; prints deletion suggestions.
+Cross-reference each file against run history (SEEN-IN-LOGS vs NEVER); depends_on = ["list", "runs"], trigger_rule = all_success. Reads $SKY_OUTPUT_LIST and $SKY_OUTPUT_RUNS; prints deletion suggestions.
 ※※
 
 §report§
 depends_on = ["list", "runs"]
+trigger_rule = "all_success"
 bash_file = "./scripts/report.sh"
 ui = "ui/report"
 §§

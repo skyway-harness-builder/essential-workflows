@@ -17,7 +17,7 @@ Bash root node. Resolves the webhook URL indirectly from webhook_env_name, build
 ※※
 
 §post§
-bash = ": \"${SKY_WEBHOOK_ENV_NAME:?webhook_env_name required}\"; : \"${SKY_TEXT:?text required}\"; url_var=\"$SKY_WEBHOOK_ENV_NAME\"; : \"${!url_var:?${url_var} not set}\"; jq -n --arg text \"$SKY_TEXT\" '{text:$text}' | curl -sS --fail --max-time 30 -X POST -H 'Content-Type: application/json' -d @- \"${!url_var}\""
+bash = ": \"${SKY_WEBHOOK_ENV_NAME:?webhook_env_name required}\"; : \"${SKY_TEXT:?text required}\"; hookenv=\"$SKY_WEBHOOK_ENV_NAME\"; : \"${!hookenv:?${hookenv} not set}\"; jq -n --arg text \"$SKY_TEXT\" '{text:$text}' | curl -sS --fail --max-time 30 -X POST -H 'Content-Type: application/json' -d @- \"${!hookenv}\""
 ui = "ui/post"
 §§
 

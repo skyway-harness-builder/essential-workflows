@@ -32,6 +32,7 @@ Read logs + source from fetch, identify failing node id + root cause. depends_on
 §diagnose§
 model = "sonnet"
 depends_on = ["fetch"]
+trigger_rule = "all_success"
 skills = ["sky-workflow-authoring", "sky-run-triage"]
 denied_tools = ["*"]
 ui = "ui/diagnose"
@@ -44,6 +45,7 @@ Generate unified diff + apply command. depends_on=["diagnose"], chain_from="diag
 §propose§
 model = "sonnet"
 depends_on = ["diagnose"]
+trigger_rule = "all_success"
 chain_from = "diagnose"
 denied_tools = ["*"]
 ui = "ui/propose"

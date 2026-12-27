@@ -46,7 +46,7 @@ Scope note: the reference rewrite targets `skyway run <old>` occurrences in the
 `.sky` files directly in <dir>. The name must end there, so a longer name that starts
 with <old> is left alone. Verify warns about references it finds anywhere else under
 <dir>. It does not touch `sky_event` names (those are event identifiers, not workflow
-names). Names may hold letters, digits, - and _ only.
+names). Names may hold letters, digits, - and _ only, and the new name starts with a letter.
 ※※
 
 ⊕meta⊕

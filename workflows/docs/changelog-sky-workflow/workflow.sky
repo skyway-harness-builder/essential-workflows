@@ -58,6 +58,7 @@ Read the diff from the upstream node and write ONE concise changelog bullet in r
 model = "haiku"
 skills = ["sky-workflow-authoring"]
 depends_on = ["diff"]
+trigger_rule = "all_success"
 denied_tools = ["*"]
 ui = "ui/describe"
 §§
@@ -91,6 +92,7 @@ Print the bullet, then append it under a dated heading to CHANGELOG.md in the ta
 ※※
 §emit§
 depends_on = ["describe"]
+trigger_rule = "all_success"
 bash_file = "./scripts/emit.sh"
 ui = "ui/emit"
 §§
