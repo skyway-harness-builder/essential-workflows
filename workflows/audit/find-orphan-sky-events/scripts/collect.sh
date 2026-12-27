@@ -2,10 +2,15 @@
 set -euo pipefail
 DIR="$SKY_DIR"
 if [ ! -d "$DIR" ]; then printf 'error: dir not found: %s\n' "$DIR" >&2; exit 2; fi
-LISTENS="$(mktemp /tmp/sky-orphan-listens.XXXXXX)"
-EMITS="$(mktemp /tmp/sky-orphan-emits.XXXXXX)"
-printf '%s\n' "$LISTENS" > /tmp/sky-orphan-listens.path
-printf '%s\n' "$EMITS" > /tmp/sky-orphan-emits.path
+# Private to this run: match and report get the folder from this node's output.
+SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/sky-orphan.XXXXXX")"
+LISTENS="$SCRATCH/listens"
+EMITS="$SCRATCH/emits"
+: > "$LISTENS"
+: > "$EMITS"
+COLLECTED=0
+trap 'if [ "$COLLECTED" -eq 0 ]; then rm "$LISTENS" "$EMITS"; rmdir "$SCRATCH"; fi' EXIT
+printf 'scratch: %s\n' "$SCRATCH"
 found=0
 for f in "$DIR"/*.sky; do
   [ -f "$f" ] || continue
@@ -56,4 +61,5 @@ for f in "$DIR"/*.sky; do
   ' < "$f"
 done
 if [ "$found" -eq 0 ]; then printf 'error: no .sky files in %s\n' "$DIR" >&2; exit 2; fi
+COLLECTED=1
 printf 'collected: %s listener edge(s), %s emit edge(s)\n' "$(wc -l < "$LISTENS" | tr -d ' ')" "$(wc -l < "$EMITS" | tr -d ' ')"

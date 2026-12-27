@@ -11,5 +11,4 @@ for f in "$SKY_DIR"/*.sky; do
   touched=$((touched+1))
   echo "[codemod] rewrote $(basename "$f")"
 done
-echo "$touched" > /tmp/codemod-sky-var.touched
 echo "[codemod] applied $SKY_OLD -> $SKY_NEW in $touched file(s)"

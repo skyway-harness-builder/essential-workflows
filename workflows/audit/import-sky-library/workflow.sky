@@ -16,7 +16,7 @@ ui = "ui/enumerate"
 §§
 
 ※validate※
-validate: lint each candidate; stage PASS to /tmp, log FAIL+codes, mark SKIP. depends_on=["enumerate"], trigger_rule=all_success.
+validate: lint each candidate; list PASS with its sha256 in a temp file of this run, log FAIL+codes, mark SKIP. The first output line names that file and its checksum. depends_on=["enumerate"], trigger_rule=all_success.
 ※※
 
 §validate§
@@ -40,7 +40,7 @@ ui = "ui/gate"
 §§
 
 ※finalize※
-finalize: copy each staged PASS into TARGET (never overwrite); print kept/skipped manifest. depends_on=["gate"], trigger_rule=all_success.
+finalize: copy each approved PASS into TARGET (never overwrite) if its source still has the content validate saw; print kept/skipped manifest. depends_on=["gate"], trigger_rule=all_success.
 ※※
 
 §finalize§
@@ -51,7 +51,7 @@ ui = "ui/finalize"
 §§
 
 ※verify※
-verify: re-lint every imported file; rm /tmp staging list; exit nonzero if any file broken. depends_on=["finalize"], trigger_rule=all_success.
+verify: re-lint every imported file; rm the run's staging list; exit nonzero if any file broken. depends_on=["finalize"], trigger_rule=all_success.
 ※※
 
 §verify§
@@ -77,13 +77,13 @@ DAG:
 
     enumerate            list SOURCE/*.sky, fail if none / dirs missing
         |
-    validate             lint each; PASS -> /tmp staging list (mktemp),
+    validate             lint each; PASS -> staging list of this run (mktemp),
         |                FAIL -> log + codes, SKIP -> already in TARGET
         |
     gate   (manual)      show PASS/FAIL/SKIP; approve to import
         |
-    finalize             cp each staged PASS into TARGET unless it exists;
-        |                print kept / skipped manifest
+    finalize             cp each approved PASS into TARGET unless it exists or
+        |                its source changed; print kept / skipped manifest
         |
     verify               skyway lint each imported file; rm the staging list;
                          exit nonzero if any imported file is broken
@@ -100,10 +100,10 @@ Vars:
 Nodes:
 
     enumerate  list SOURCE/*.sky; fail fast if a dir is missing or no candidates.
-    validate   lint each candidate; stage PASS to /tmp, log FAIL+codes, mark SKIP.
+    validate   lint each candidate; list PASS with checksums, log FAIL+codes, mark SKIP.
     gate       manual approval gate; shows PASS/FAIL/SKIP before any mutation.
-    finalize   copy each staged PASS into TARGET (never overwrite); print manifest.
-    verify     re-lint every imported file; rm the /tmp staging list; fail if broken.
+    finalize   copy each approved, unchanged PASS into TARGET (never overwrite).
+    verify     re-lint every imported file; rm the staging list; fail if broken.
 
 Notes:
 
@@ -112,7 +112,12 @@ Notes:
   - A file is SKIPPED if a same-named file already exists in the target dir;
     this workflow never overwrites. Remove/rename the target file and re-run
     to replace it.
-  - Staging uses a mktemp file under /tmp; verify removes it with a plain `rm`
-    (no `rm -f`), so no permission gate is needed. verify runs only after a successful
-    finalize: a failed or rejected run leaves the staging list in /tmp.
+  - finalize imports what was approved. It SKIPS a file whose source changed, went
+    away or became a symlink while the gate was open, and one that now exists in
+    the target. A file added to SOURCE after validate is not imported.
+  - The staging list is a mktemp file in $TMPDIR (else /tmp), readable by you only.
+    It holds file names and checksums, not file contents. validate hands its path
+    and checksum on as the first output line; finalize and verify check both.
+  - verify removes the list. A refused or failed run can leave it behind: harmless,
+    nothing else reads it, delete sky-import-stage.* whenever you like.
 ※※
