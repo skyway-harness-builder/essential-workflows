@@ -67,10 +67,12 @@ ui = "ui/matrix"
    2  bad input: dir missing / not a directory / no .sky files (discover node).
 
  HONESTY / KNOWN LIMITS
-   - name == filename is ASSUMED. `skyway run` takes a name, not a path. When dir
-     ends in .sky/workflows, its repo is used; any other dir is linked into a
-     temporary repo, where files under .sky/commands do not resolve. Mismatched
-     name fields will mis-resolve.
+   - `skyway run` takes a name, not a path. When dir ends in .sky/workflows, its
+     repo is used; any other dir is linked into a temporary repo, where files under
+     .sky/commands do not resolve.
+   - name == filename is REQUIRED. A file that skyway cannot load, or whose meta
+     name differs from its filename, is FAIL with its own reason, even when a
+     workflow of that name is installed elsewhere.
    - SKIP ("needs vars it can't supply") is a HEURISTIC: it matches the dry-run
      stderr for phrases like "required var" / "missing var" / "--vars". A
      workflow that fails for an unrelated reason but happens to mention those

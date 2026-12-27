@@ -7,6 +7,11 @@ for n in "${SKY_NAME:-}" "${SKY_NEW_NAME:-}"; do
     '' | -* | *[!A-Za-z0-9_-]*) echo "[clone] invalid name '$n': use letters, digits, - and _ (no leading -)"; exit 1 ;;
   esac
 done
+# skyway rejects a workflow name that does not start with a letter.
+case "${SKY_NEW_NAME:-}" in
+  [A-Za-z]*) ;;
+  *) echo "[clone] invalid new name '${SKY_NEW_NAME:-}': it must start with a letter"; exit 1 ;;
+esac
 DST="$SKY_DIR/$SKY_NEW_NAME.sky"
 sed "s/^name = \"$SKY_NAME\"/name = \"$SKY_NEW_NAME\"/" "$DST" > "$DST.tmp" && mv "$DST.tmp" "$DST"
 grep -v '^trigger\.' "$DST" > "$DST.tmp" && mv "$DST.tmp" "$DST"

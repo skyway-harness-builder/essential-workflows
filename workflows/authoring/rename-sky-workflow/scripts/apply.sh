@@ -7,6 +7,11 @@ for n in "$SKY_NAME" "$SKY_NEW_NAME"; do
     '' | -* | *[!A-Za-z0-9_-]*) echo "[rename] invalid name '$n': use letters, digits, - and _ (no leading -)"; exit 1 ;;
   esac
 done
+# skyway rejects a workflow name that does not start with a letter.
+case "$SKY_NEW_NAME" in
+  [A-Za-z]*) ;;
+  *) echo "[rename] invalid new name '$SKY_NEW_NAME': it must start with a letter"; exit 1 ;;
+esac
 OLD="$SKY_DIR/$SKY_NAME.sky"
 NEW="$SKY_DIR/$SKY_NEW_NAME.sky"
 if [ ! -f "$OLD" ]; then echo "[rename] no workflow at $OLD"; exit 1; fi
