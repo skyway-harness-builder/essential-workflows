@@ -33,23 +33,29 @@ for f in "$DIR"/*.sky; do
           last = str
         } else if (c == "{" || c == "[") { depth++; want = 0 }
         else if (c == "}" || c == "]") depth--
-        else if (c == ":" && depth == 1 && last == key) want = 1
+        else if (c == ":" && depth == 1 && tolower(last) == key) want = 1
         else if (c == ",") want = 0
       }
       return ""
     }
-    # An event name written as "name" or inside {...}.
+    # An event name written as "name", as name, or inside {...}.
     function event(v, key) {
       if (substr(v, 1, 1) == "{") return member(v, key)
       if (match(v, /^"[^"]*"/)) return substr(v, 2, RLENGTH - 2)
-      return ""
+      return v
     }
-    skip != "" { if (index($0, skip) == 1) skip = ""; next }
+    # Lines are trimmed first, as skyway does, so an indented delimiter counts too.
+    { gsub(/^[ \t\r]+|[ \t\r]+$/, "") }
+    skip != "" { if ($0 == skip) skip = ""; next }
     index($0, "※") == 1 { skip = "※※"; next }
     index($0, "∆") == 1 { skip = "∆∆"; next }
     index($0, "⊕⊕") == 1 || index($0, "§§") == 1 { block = ""; next }
     index($0, "⊕meta⊕") == 1 { block = "meta"; next }
     index($0, "§") == 1 { block = "node"; next }
+    block == "meta" && match($0, /^trigger[ \t]*=[ \t]*\{.*"sky_event"[ \t]*:[ \t]*/) {
+      ev = event(substr($0, RLENGTH + 1), "event")
+      if (ev != "") print ev "\t" ENVIRON["BASE"] >> (ENVIRON["LISTENS"])
+    }
     block == "meta" && match($0, /^[ \t]*trigger\.sky_event(\.event)?[ \t]*=[ \t]*/) {
       ev = event(substr($0, RLENGTH + 1), "event")
       if (ev != "") print ev "\t" ENVIRON["BASE"] >> (ENVIRON["LISTENS"])

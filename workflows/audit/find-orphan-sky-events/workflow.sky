@@ -55,10 +55,13 @@ DAG
   (bash)      (bash)     (bash, exit 1 if orphans)
 
   collect : for each "$SKY_DIR"/*.sky, read listeners from the meta block
-            (trigger.sky_event.event = "x" | trigger.sky_event = {"event":"x"})
-            and emit names from node blocks (emit = "x" | emit.name = "x" |
-            emit = {"name":"x","payload":{...}}). Comment blocks, prompt blocks
-            and # lines do not count.
+            (trigger.sky_event.event = "x" | trigger.sky_event = {"event":"x"} |
+            trigger = {"sky_event":{"event":"x"}}) and emit names from node blocks
+            (emit = "x" | emit.name = "x" | emit = {"name":"x","payload":{...}}).
+            The quotes around a plain value are optional. Comment blocks, prompt
+            blocks and # lines do not count.
+            Not read: other key capitalisation (Emit), \u escapes, a key given
+            twice, steps = [...] in the meta block.
             Builds two scratch lists in a mktemp folder under $TMPDIR (else /tmp).
   match   : listeners-without-emitter and emitters-without-listener, comparing
             whole event names.
