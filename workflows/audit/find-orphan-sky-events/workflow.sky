@@ -7,7 +7,7 @@ ui = "ui/workflow"
 ⊕⊕
 
 ※collect※
-Starting node: grep trigger.sky_event.event listeners and emit names from all .sky files under $SKY_DIR; build two scratch lists in /tmp.
+Starting node: read trigger.sky_event.event listeners and emit names from all .sky files under $SKY_DIR; build two scratch lists in a temp folder of this run.
 ※※
 
 §collect§
@@ -16,21 +16,23 @@ ui = "ui/collect"
 §§
 
 ※match※
-Depends on collect. Runs comm/grep to find listeners without emitters and emitters without listeners using the scratch lists from collect.
+Depends on collect (all_success). Runs awk to find listeners without emitters and emitters without listeners using the scratch lists from collect.
 ※※
 
 §match§
 depends_on = ["collect"]
+trigger_rule = "all_success"
 bash_file = "./scripts/match.sh"
 ui = "ui/match"
 §§
 
 ※report※
-Depends on match. Prints both orphan lists (dead listeners and dead signals) and exits 1 if any orphan found. Cleans temp files.
+Depends on match (all_success). Prints both orphan lists (dead listeners and dead signals) and exits 1 if any orphan found. Removes the temp folder.
 ※※
 
 §report§
 depends_on = ["match"]
+trigger_rule = "all_success"
 bash_file = "./scripts/report.sh"
 ui = "ui/report"
 §§
@@ -52,14 +54,22 @@ DAG
   collect ──> match ──> report
   (bash)      (bash)     (bash, exit 1 if orphans)
 
-  collect : for each "$SKY_DIR"/*.sky, grep trigger.sky_event.event names and
-            every emit name. Emit detection scans only lines mentioning `emit`
-            (word-anchored, so the meta `name =` key is never matched), strips any
-            `payload = ...` tail, then takes the last quoted token -- covering all
-            three forms: emit = "x" | emit.name = "x" | emit = { name = "x", ... }.
-            Builds two scratch lists under $(mktemp) in /tmp.
-  match   : comm/grep listeners-without-emitter and emitters-without-listener.
-  report  : print both orphan lists; exit 1 if any. Cleans temp files (plain rm).
+  collect : for each "$SKY_DIR"/*.sky, read listeners from the meta block
+            (trigger.sky_event.event = "x" | trigger.sky_event = {"event":"x"} |
+            trigger = {"sky_event":{"event":"x"}}) and emit names from node blocks
+            (emit = "x" | emit.name = "x" | emit = {"name":"x","payload":{...}}).
+            The quotes around a plain value are optional. Comment blocks, prompt
+            blocks and # lines do not count.
+            Not read: other key capitalisation (Emit), \u escapes, a key given
+            twice, steps = [...] in the meta block.
+            Builds two scratch lists in a mktemp folder under $TMPDIR (else /tmp).
+  match   : listeners-without-emitter and emitters-without-listener, comparing
+            whole event names.
+  report  : print both orphan lists; exit 1 if any. Removes the folder (plain rm).
+
+The folder is private to the run (mode 700); each step hands its path on in its
+output. collect removes it when it fails. A run that stops later can leave it
+behind: it holds event and file names only, delete sky-orphan.* whenever you like.
 
 Run
 ---

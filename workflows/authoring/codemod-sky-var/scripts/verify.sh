@@ -13,7 +13,6 @@ for f in "$SKY_DIR"/*.sky; do
     printf '%s\n' "$out" | sed 's/^/        /'
   fi
 done
-rm /tmp/codemod-sky-var.touched 2>/dev/null || true
 echo "[codemod] lint: $pass passed, $fail failed"
 if [ "$fail" -gt 0 ]; then echo "[codemod] a touched file no longer lints — review git diff and revert if needed"; exit 1; fi
 echo "[codemod] all files lint clean after codemod"
