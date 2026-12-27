@@ -115,6 +115,10 @@ Notes:
   - finalize imports what was approved. It SKIPS a file whose source changed, went
     away or became a symlink while the gate was open, and one that now exists in
     the target. A file added to SOURCE after validate is not imported.
+  - An imported file gets the default mode: an exec bit or mode 600 of the source
+    is not copied. A FIFO or device in SOURCE is rejected.
+  - A finalize that is killed outright can leave sky-import-copy.* in $TMPDIR (mode
+    700, one source file). Delete it whenever you like.
   - The staging list is a mktemp file in $TMPDIR (else /tmp), readable by you only.
     It holds file names and checksums, not file contents. validate hands its path
     and checksum on as the first output line; finalize and verify check both.

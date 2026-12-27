@@ -23,10 +23,17 @@ for f in "$SRC"/*.sky; do
     SKIP=$((SKIP+1))
     continue
   fi
+  # A FIFO or a device would never end.
+  if [ ! -f "$f" ]; then
+    say "FAIL  $SHOWN (not a regular file)"
+    FAIL=$((FAIL+1))
+    continue
+  fi
   KIND=F
   if [ -L "$f" ]; then KIND=L; fi
   # Hashed before lint: a later edit no longer matches, so finalize leaves the file out.
-  SUM="$(digest < "$f")" || SUM=""
+  # Silenced: bash would print the raw file name in its "cannot open" error.
+  SUM="$({ digest < "$f"; } 2>/dev/null)" || SUM=""
   if CODES="$(skyway lint "$f" 2>&1)"; then
     say "PASS  $SHOWN"
     printf '%s %s %s\0' "$SUM" "$KIND" "$NAME" >> "$LIST"
@@ -38,7 +45,8 @@ for f in "$SRC"/*.sky; do
     FAIL=$((FAIL+1))
   fi
 done
-LIST_SUM="$(digest < "$LIST")"
+# Silenced too: the staged line below has to be the first line of the output.
+LIST_SUM="$({ digest < "$LIST"; } 2>/dev/null)"
 STAGED=1
 printf 'staged: %s %s\n' "$LIST_SUM" "$LIST"
 printf '%s' "$REPORT"

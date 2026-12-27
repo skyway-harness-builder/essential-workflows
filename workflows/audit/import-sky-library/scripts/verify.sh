@@ -2,12 +2,14 @@
 set -euo pipefail
 DST="$SKY_DIR"
 digest() { if command -v sha256sum >/dev/null; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }
-# validate's first line names its list and the list's checksum. Check both before use.
-read -r _ LIST_SUM LIST <<EOF
-$(printf '%s\n' "${SKY_OUTPUT_VALIDATE:-}" | grep -E '^staged: [0-9a-f]{64} ' || true)
+# validate's FIRST output line names its list and the list's checksum. No later line
+# counts, since file names follow it. Check both before use; the path must be absolute.
+read -r TAG LIST_SUM LIST <<EOF
+${SKY_OUTPUT_VALIDATE:-}
 EOF
+case "$LIST" in /*) ;; *) LIST="" ;; esac
 case "${LIST##*/}" in sky-import-stage.??????) ;; *) LIST="" ;; esac
-if [ -z "$LIST" ] || [ ! -f "$LIST" ] || [ -L "$LIST" ] || [ ! -O "$LIST" ] || [ "$(digest < "$LIST")" != "$LIST_SUM" ]; then
+if [ "$TAG" != "staged:" ] || [ -z "$LIST" ] || [ ! -f "$LIST" ] || [ -L "$LIST" ] || [ ! -O "$LIST" ] || [ "$(digest < "$LIST")" != "$LIST_SUM" ]; then
   echo "ERROR: staging list missing, or not the one validate wrote" >&2; exit 1
 fi
 FAILED=0
